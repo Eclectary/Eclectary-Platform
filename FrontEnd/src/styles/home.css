@@ -438,11 +438,11 @@
   align-items: center;
   justify-content: center;
   min-height: 42px;
-  color: #58174C;
-  font-family: 'Playfair Display', serif;
-  font-size: 26px;
+  color: #651B3E;
+  font-family: 'Marcellus', serif;
+  font-size: 28px;
   font-weight: 500;
-  line-height: 1;
+  line-height: 1.2;
   text-decoration: none;
 }
 
@@ -477,7 +477,7 @@
   gap: 6px;
   padding: 8px 9px;
   border: 0;
-  color: #58174C;
+  color: #651B3E;
   cursor: pointer;
   font-size: 26px;
   font-weight: 700;
@@ -658,9 +658,10 @@
 
 .home-section-heading h2 {
   margin: 0;
-  color: var(--color-primary);
-  font-family: var(--font-heading);
-  font-size: clamp(1.45rem, 2.2vw, 1.9rem);
+  color: #651B3E;
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(2rem, 3vw, 2.6rem);
+  font-weight: 700;
 }
 
 .home-section-link {
@@ -676,7 +677,7 @@
 .home-product-grid {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 14px;
+  gap: 10px;
   align-items: stretch;
 }
 
@@ -1008,8 +1009,8 @@
 }
 
 .legacy-home .makers-header h2 {
-  color: #58174C;
-  font-family: var(--font-heading);
+  color: #651B3E;
+  font-family: 'Playfair Display', serif;
 }
 
 .legacy-home .makers-grid .seller-card {
@@ -1025,10 +1026,12 @@
 }
 
 .legacy-home .makers-grid .seller-card__name {
-  color: #58174C;
+  color: #651B3E;
   font-family: var(--font-heading);
-  font-size: 1.4rem;
-  font-weight: 600;
+  font-size: 1.65rem;
+  font-weight: 650;
+  line-height: 1.4;
+  letter-spacing: 0;
 }
 
 .legacy-home .makers-grid .seller-card__specialty {
@@ -1085,7 +1088,7 @@
 
 .home-discovery-search h2 {
   margin: 0 0 8px;
-  color: #58174C;
+  color: #651B3E;
   font-family: var(--font-heading);
   font-size: clamp(1.8rem, 3vw, 2.4rem);
   font-weight: 700;
@@ -1173,8 +1176,8 @@
 /* Login / My Account */
 .home-bottom-nav .home-bottom-nav__actions .home-bottom-nav__login,
 .home-bottom-nav .home-bottom-nav__actions .home-bottom-nav__login span {
-  font-family: 'Playfair Display', serif;
-  font-size: 26px;
+  font-family: 'Marcellus', serif;
+  font-size: 28px;
   font-weight: 500;
 }
 

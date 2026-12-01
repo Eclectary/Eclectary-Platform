@@ -1,14 +1,17 @@
+
 .product-card {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  background: linear-gradient(145deg, #FFFCF7 0%, #F8F1E7 100%);
+  background: linear-gradient(
+    145deg,
+    #FFFCF7 0%,
+    #FFF9F1 100%
+  );
   border: none;
   border-radius: 18px;
   overflow: hidden;
-  box-shadow:
-    0 5px 12px rgba(77, 51, 35, 0.12),
-    0 2px 4px rgba(77, 51, 35, 0.05);
+  box-shadow: 0 5px 14px rgba(75, 43, 55, 0.16);
   font-family: var(--font-body);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
@@ -18,6 +21,8 @@
   transform: translateY(-3px);
   box-shadow: 0 8px 22px rgba(88, 23, 76, 0.12);
 }
+
+/* Product image */
 
 .product-card__image-shell {
   position: relative;
@@ -62,6 +67,8 @@
   outline-offset: -2px;
 }
 
+/* Wishlist button */
+
 .product-card__wishlist {
   position: absolute;
   top: 8px;
@@ -77,7 +84,10 @@
   color: var(--purple-800);
   font-size: 1.05rem;
   box-shadow: var(--shadow-xs);
-  transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .product-card__wishlist:hover,
@@ -98,6 +108,8 @@
   color: var(--color-primary);
 }
 
+/* Product information */
+
 .product-card__content {
   display: flex;
   flex: 1;
@@ -113,8 +125,8 @@
   align-items: center;
   padding: 4px 7px;
   border-radius: var(--radius-pill);
-  background: var(--sage-50);
-  color: var(--sage-700);
+  background: #CCD7B3;
+  color: var(--color-primary);
   font-size: 0.68rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -126,34 +138,51 @@
   font-size: 0.8rem;
 }
 
+/* Product title: Playfair Display */
+
 .product-card__title-link {
+  width: 100%;
   color: var(--color-primary);
   text-decoration: none;
-  width: 100%;
+  margin-bottom: 4px;
 }
 
 .product-card__title-link h3 {
-  margin: 0;
-  color: #21191D;
-  font-family: var(--font-heading);
-  font-size: 1rem;
-  font-weight: 700;
-  line-height: 1.3;
   display: -webkit-box;
-  min-height: 0;
+  margin: 0;
+  min-height: 2.6em;
   overflow: hidden;
+  color: #651B3E;
+  font-family: 'Playfair Display', serif;
+  font-size: 1.3rem;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  font-size: 1.05rem;
-  font-weight: 600;
+  text-wrap: balance;
 }
 
+/* Seller name: Inter */
+
 .product-card__creator {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   margin: 0;
-  color: #30262C;
-  font-size: 0.78rem;
+  color: #574650;
+  font-family: var(--font-body);
+  font-size: 1.15rem;
+  font-weight: 500;
   line-height: 1.4;
 }
+
+.product-card__creator svg {
+  flex-shrink: 0;
+  color: #58174C;
+}
+
+/* Price and purchase button */
 
 .product-card__footer {
   display: grid;
@@ -177,26 +206,34 @@
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: 36px;
-  padding: 8px 14px;
+  min-height: 34px;
+  padding: 7px 14px;
   border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--color-primary);
-  color: var(--neutral-0);
-  font: var(--text-button);
-  font-size: 0.9rem;
+  border-radius: 999px;
+  background: linear-gradient(
+    110deg,
+    #651B3E 0%,
+    #611338 50%,
+    #6C1F40 100%
+  );
+  color: #FFFFFF;
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 0.2s ease, transform 0.2s ease;
-}
-
-.product-card .star-rating__filled {
-  color: #f59e0b;
+  transition:
+    background-color 0.2s ease,
+    transform 0.2s ease;
 }
 
 .product-card__cta:hover:not(:disabled) {
-  background: linear-gradient(110deg, #6B2058, #8B315F);
+  background: linear-gradient(
+    110deg,
+    #76264D 0%,
+    #702047 50%,
+    #853054 100%
+  );
   transform: translateY(-1px);
   text-decoration: none;
 }
@@ -206,15 +243,23 @@
   opacity: 0.65;
 }
 
+/* Ratings and errors */
+
+.product-card .star-rating__filled {
+  color: #E6A23C;
+}
+
 .product-card__cart-error {
   width: 100%;
   color: #7a3030;
   font-size: 0.8rem;
 }
 
+/* Mobile adjustments */
+
 @media (max-width: 600px) {
   .product-card__content {
-    gap: 4px;
+    gap: 7px;
     min-height: 0;
     padding: 10px;
   }
@@ -237,11 +282,11 @@
   }
 
   .product-card__title-link h3 {
-    font-size: 0.9rem;
+    font-size: 1.15rem;
   }
 
   .product-card__creator {
-    font-size: 0.72rem;
+    font-size: 0.85rem;
   }
 
   .product-card__price {
@@ -260,6 +305,8 @@
     padding: 8px;
   }
 }
+
+/* Accessibility: reduced motion */
 
 @media (prefers-reduced-motion: reduce) {
   .product-card,
@@ -280,66 +327,3 @@
     transform: none;
   }
 }
-
-
-/* Eclectary Featured Creations: warm boutique palette */
-
-.product-card {
-  background: linear-gradient(
-    145deg,
-    #FFFCF7 0%,
-    #FFF9F1 100%
-  );
-  border: none;
-  border-radius: 18px;
-  box-shadow: 0 5px 14px rgba(75, 43, 55, 0.16);
-}
-
-.product-card__title-link h3 {
-  color: #30202A;
-}
-
-.product-card__creator {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: #574650;
-}
-
-.product-card__creator svg {
-  flex-shrink: 0;
-  color: #58174C;
-}
-
-.product-card__price {
-  color: #58174C;
-}
-
-.product-card .star-rating__filled {
-  color: #E6A23C;
-}
-
-.product-card__cta {
-  min-height: 34px;
-  padding: 7px 14px;
-  border-radius: 999px;
-  font-family: 'Inter', sans-serif;
-  font-size: 14px;
-  font-weight: 600;
-  background: linear-gradient(
-    110deg,
-    #651B3E 0%,
-    #611338 50%,
-    #6C1F40 100%
-  );
-  color: #FFFFFF;
-}
-
-.product-card__cta:hover:not(:disabled) {
-  background: linear-gradient(
-  110deg,
-  #76264D 0%,
-  #702047 50%,
-  #853054 100%
-
-);}
