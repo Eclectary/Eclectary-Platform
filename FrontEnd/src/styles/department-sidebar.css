@@ -163,3 +163,24 @@
   outline: 2px solid var(--color-primary-2);
   outline-offset: 2px;
 }
+
+.department-sidebar__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.department-sidebar__title {
+  margin: 0;
+  font-family: "Playfair Display", serif;
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: #58174C;
+}
+
+.department-sidebar__header .department-sidebar__clear {
+  margin: 0;
+  white-space: nowrap;
+}

@@ -26,6 +26,18 @@ afterEach(() => {
 });
 
 describe('seller navigation', () => {
+  it('shows profile text and an icon-only cart link', () => {
+    renderNavbar('customer');
+    const profile = screen.getByRole('link', { name: 'Profile' });
+    const cart = screen.getByRole('link', { name: 'Cart' });
+
+    expect(profile).toHaveAttribute('href', '/account/profile');
+    expect(cart).toHaveAttribute('href', '/cart');
+    expect(profile).toHaveTextContent('Profile');
+    expect(profile.querySelector('[aria-hidden]')).toBeNull();
+    expect(cart.querySelector('svg[aria-hidden="true"]')).toBeInTheDocument();
+  });
+
   it('offers seller onboarding to signed-in customers', () => {
     renderNavbar('customer');
     expect(screen.getByRole('link', { name: 'Become a Seller' })).toHaveAttribute('href', '/account/become-seller');

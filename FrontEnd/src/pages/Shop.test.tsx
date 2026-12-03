@@ -95,6 +95,22 @@ afterEach(() => {
 });
 
 describe('Shop live marketplace data', () => {
+  it.each(['purely-handmade', 'custom-printing', 'digital-creations'])(
+    'shows login text and an icon-only cart link for %s',
+    async (collection) => {
+      renderShop(`/shop?collection=${collection}`);
+      const login = screen.getByRole('link', { name: 'Login' });
+      const cart = screen.getByRole('link', { name: 'Cart' });
+
+      expect(login).toHaveAttribute('href', '/account/login');
+      expect(cart).toHaveAttribute('href', '/cart');
+      expect(login).toHaveTextContent('Login');
+      expect(login.querySelector('[aria-hidden]')).toBeNull();
+      expect(cart.querySelector('svg[aria-hidden="true"]')).toBeInTheDocument();
+      await waitFor(() => expect(screen.queryByText('Loading products...')).not.toBeInTheDocument());
+    },
+  );
+
   it('loads API products and sellers with existing detail navigation', async () => {
     renderShop();
 

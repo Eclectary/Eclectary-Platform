@@ -162,7 +162,7 @@ function Home() {
                 to={isLoggedIn && user?.role === 'seller'
                   ? '/dashboard'
                   : '/account/become-seller'}
-                className="home-bottom-nav__action"
+                className="home-bottom-nav__action home-bottom-nav__seller"
                 title={isLoggedIn && user?.role === 'seller'
                   ? 'Seller Dashboard'
                   : 'Become a Seller'}
@@ -172,13 +172,13 @@ function Home() {
               >
               
                 <svg
-                  width="32"
-                  height="32"
-                  style={{ width: '32px', height: '32px', flexShrink: 0 }}
+                  width="26"
+                  height="26"
+                  style={{ width: '26px', height: '26px', flexShrink: 0 }}
                   viewBox="0 0 48 48"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="1.8"
+                  strokeWidth="2.2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   aria-hidden="true"
@@ -197,32 +197,53 @@ function Home() {
               <>
                 <Link
                   to="/favorites"
-                  className="home-bottom-nav__action"
+                  className="home-bottom-nav__action home-bottom-nav__favorites"
                   title="Favorites"
                   aria-label="Favorites"
                 >
-                  <span aria-hidden="true">♡</span>
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M20.8 8.8c0 5.5-8.8 10.2-8.8 10.2S3.2 14.3 3.2 8.8A5.2 5.2 0 0 1 12 5.4a5.2 5.2 0 0 1 8.8 3.4Z" />
+                  </svg>
                 </Link>
 
                 <Link
                   to="/cart"
-                  className="home-bottom-nav__action"
-                  title="Cart"
-                  aria-label="Cart"
+                  className="home-bottom-nav__action home-bottom-nav__cart"
+                  title={totalItems > 0 ? `Cart (${totalItems})` : 'Cart'}
+                  aria-label={totalItems > 0 ? `Cart (${totalItems})` : 'Cart'}
                 >
-                  <span aria-hidden="true">🛒</span>
-                  {totalItems > 0 && <span>{totalItems}</span>}
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M3 4h2l2.4 11.5a2 2 0 0 0 2 1.5h7.8a2 2 0 0 0 2-1.6L21 8H6" />
+                    <circle cx="10" cy="20" r="1" />
+                    <circle cx="18" cy="20" r="1" />
+                  </svg>
                 </Link>
               </>
             )}
 
             <Link
               to={isLoggedIn ? '/account/profile' : '/account/login'}
-              className="home-bottom-nav__action home-bottom-nav__login"
+              className="home-bottom-nav__action home-bottom-nav__text home-bottom-nav__account"
               title={isLoggedIn ? 'My Account' : 'Login'}
               aria-label={isLoggedIn ? 'My Account' : 'Login'}
             >
-              <span>{isLoggedIn ? 'My Account' : 'Login'}</span>
+              {isLoggedIn ? 'My Account' : 'Login'}
             </Link>
 
           </div>

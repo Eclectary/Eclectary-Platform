@@ -83,6 +83,12 @@
   transform: translateY(7px);
 }
 
+.account-actions .action svg {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
 .account-actions .action:hover,
 .account-actions .action:focus-visible {
   color: #A14D76;

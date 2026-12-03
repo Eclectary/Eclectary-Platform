@@ -91,10 +91,10 @@ function Shop() {
   const sidebarRef = useRef<HTMLElement>(null);
   const isDesktop = useIsDesktop();
   const [openFilterSections, setOpenFilterSections] = useState(() => ({
-    categories: true,
-    intentions: false,
-    price: false,
-  }));
+  categories: false,
+  intentions: false,
+  price: true,
+}));
   const collection = searchParams.get('collection') ?? '';
   const intention = searchParams.get('intention') ?? '';
   const category = searchParams.get('category') ?? '';
@@ -367,53 +367,63 @@ function Shop() {
               <img src={logo} alt="Eclectary" />
             </Link>
 
-            <label className="shop-collection-nav__search">
-              <span
-                className="shop-collection-nav__search-icon"
-                aria-hidden="true"
+            
+              <form
+                className="shop-collection-nav__search"
+                role="search"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  submitSearch(searchTerm);
+                }}
               >
-                ✦
-              </span>
-              <input
-                type="search"
-                value={searchTerm}
-                onChange={(event) => changeSearchTerm(event.target.value)}
-                placeholder="Search creations, creators, ideas..."
-                aria-label="Search creations, creators, ideas"
-              />
-            </label>
+                <span className="shop-collection-nav__search-icon" aria-hidden="true">
+                  ⌕
+                </span>
+                <input
+                  type="search"
+                  value={searchTerm}
+                  onChange={(event) => changeSearchTerm(event.target.value)}
+                  placeholder="Search handmade, digital & more..."
+                  aria-label="Search creations, creators, ideas"
+                />
+                <button type="submit">Search</button>
+              </form>
+
 
             <div className="shop-collection-nav__actions">
-              <Link
-                to={isLoggedIn ? '/account/profile' : '/account/login'}
-                className="shop-collection-nav__action"
-                title={isLoggedIn ? 'Profile' : 'Login'}
-                aria-label={isLoggedIn ? 'Profile' : 'Login'}
-              >
-                <span aria-hidden="true">♙</span>
-                <span>{isLoggedIn ? 'Profile' : 'Login'}</span>
-              </Link>
-
               {isLoggedIn && (
                 <Link
                   to="/favorites"
-                  className="shop-collection-nav__action"
+                  className="shop-collection-nav__action shop-collection-nav__favorites"
                   title="Favorites"
                   aria-label="Favorites"
                 >
-                  <span aria-hidden="true">♡</span>
-                  <span>Favorites</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M20.8 8.8c0 5.5-8.8 10.2-8.8 10.2S3.2 14.3 3.2 8.8A5.2 5.2 0 0 1 12 5.4a5.2 5.2 0 0 1 8.8 3.4Z" />
+                  </svg>
                 </Link>
               )}
 
               <Link
                 to="/cart"
-                className="shop-collection-nav__action"
-                title="Cart"
-                aria-label="Cart"
+                className="shop-collection-nav__action shop-collection-nav__cart"
+                title={totalItems > 0 ? `Cart (${totalItems})` : 'Cart'}
+                aria-label={totalItems > 0 ? `Cart (${totalItems})` : 'Cart'}
               >
-                <span aria-hidden="true">🛒</span>
-                <span>{totalItems > 0 ? `Cart (${totalItems})` : 'Cart'}</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M3 4h2l2.4 11.5a2 2 0 0 0 2 1.5h7.8a2 2 0 0 0 2-1.6L21 8H6" />
+                  <circle cx="10" cy="20" r="1" />
+                  <circle cx="18" cy="20" r="1" />
+                </svg>
+              </Link>
+
+              <Link
+                to={isLoggedIn ? '/account/profile' : '/account/login'}
+                className="shop-collection-nav__action"
+                title={isLoggedIn ? 'Account' : 'Login'}
+                aria-label={isLoggedIn ? 'Account' : 'Login'}
+              >
+                {isLoggedIn ? 'Account' : 'Login'}
               </Link>
             </div>
           </div>

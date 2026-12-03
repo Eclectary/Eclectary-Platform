@@ -69,6 +69,16 @@ beforeEach(() => {
 });
 
 describe('Homepage products', () => {
+  it('keeps the login link as text', async () => {
+    renderHome();
+    const login = screen.getByRole('link', { name: 'Login' });
+
+    expect(login).toHaveAttribute('href', '/account/login');
+    expect(login).toHaveTextContent('Login');
+    expect(login.querySelector('[aria-hidden]')).toBeNull();
+    await screen.findByText('No products available yet.');
+  });
+
   it('renders loaded products in trending and recommendations', async () => {
     getProductsMock.mockResolvedValue(products);
     renderHome();

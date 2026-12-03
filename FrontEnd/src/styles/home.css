@@ -416,20 +416,20 @@
   column-gap: 24px;
   width: 100%;
   margin: 0 auto;
-  padding: 22px 150px 10px;
+  padding: 16px 150px 8px;
   background: transparent;
   border-bottom: 1px solid rgba(88, 23, 76, 0.12);
   position: relative;
   z-index: 2;
   box-shadow: 0 5px 12px rgba(88, 23, 76, 0.22);
-  font-size: 26px;
+  font-size: 22px;
 }
 
 .home-bottom-nav__links {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 36px;
+  gap: 30px;
   white-space: nowrap;
 }
 
@@ -437,10 +437,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 42px;
+  min-height: 36px;
   color: #651B3E;
   font-family: 'Marcellus', serif;
-  font-size: 28px;
+  font-size: 24px;
   font-weight: 500;
   line-height: 1.2;
   text-decoration: none;
@@ -475,7 +475,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 9px;
+  padding: 6px 7px;
   border: 0;
   color: #651B3E;
   cursor: pointer;
@@ -502,7 +502,7 @@
   height: 26px;
 }
 
-.home-bottom-nav__login {
+.home-bottom-nav__text {
   font-size: 26px;
   font-weight: 600;
   white-space: nowrap;
@@ -1173,11 +1173,35 @@
   height: 26px;
 }
 
-/* Login / My Account */
-.home-bottom-nav .home-bottom-nav__actions .home-bottom-nav__login,
-.home-bottom-nav .home-bottom-nav__actions .home-bottom-nav__login span {
+.home-bottom-nav .home-bottom-nav__favorites,
+.home-bottom-nav .home-bottom-nav__cart {
+  font-size: 26px;
+}
+
+.home-bottom-nav .home-bottom-nav__actions .home-bottom-nav__favorites svg {
+  width: 26px;
+  height: 26px;
+  transform: translateY(-2px);
+}
+
+.home-bottom-nav .home-bottom-nav__actions .home-bottom-nav__seller svg {
+  transform: translateY(-2px);
+}
+
+.home-bottom-nav .home-bottom-nav__actions .home-bottom-nav__account {
+  transform: translateY(-2px);
+}
+
+.home-bottom-nav .home-bottom-nav__actions .home-bottom-nav__cart svg {
+  width: 26px;
+  height: 26px;
+  transform: translateY(-2px);
+}
+
+/* Cart and account links */
+.home-bottom-nav .home-bottom-nav__actions .home-bottom-nav__text {
   font-family: 'Marcellus', serif;
-  font-size: 28px;
+  font-size: 26px;
   font-weight: 500;
 }
 

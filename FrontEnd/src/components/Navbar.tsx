@@ -45,8 +45,7 @@ function Navbar() {
                     title={isLoggedIn ? "Profile" : "Login"}
                     aria-label={isLoggedIn ? "Profile" : "Login"}
                 >
-                    <span aria-hidden="true">♙</span>
-                    <span>{isLoggedIn ? "Profile" : "Login"}</span>
+                    {isLoggedIn ? "Profile" : "Login"}
                 </Link>
 
                 {isLoggedIn && (
@@ -56,9 +55,17 @@ function Navbar() {
                     </Link>
                 )}
 
-                <Link to="/cart" className="action" title="Cart" aria-label="Cart">
-                    <span aria-hidden="true">🛒</span>
-                    <span>{totalItems > 0 ? `Cart (${totalItems})` : "Cart"}</span>
+                <Link
+                    to="/cart"
+                    className="action"
+                    title={totalItems > 0 ? `Cart (${totalItems})` : "Cart"}
+                    aria-label={totalItems > 0 ? `Cart (${totalItems})` : "Cart"}
+                >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M3 4h2l2.4 11.5a2 2 0 0 0 2 1.5h7.8a2 2 0 0 0 2-1.6L21 8H6" />
+                        <circle cx="10" cy="20" r="1" />
+                        <circle cx="18" cy="20" r="1" />
+                    </svg>
                 </Link>
             </div>
         </nav>
