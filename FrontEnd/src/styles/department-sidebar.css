@@ -96,6 +96,33 @@
   content: '';
 }
 
+.department-sidebar__checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 8px;
+  color: var(--neutral-700);
+  font: var(--text-nav);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.department-sidebar__checkbox input {
+  accent-color: var(--color-primary);
+}
+
+.department-sidebar__checkbox:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.department-sidebar__unavailable {
+  margin: 0 8px 8px;
+  color: var(--neutral-600);
+  font: var(--text-nav);
+  font-size: 0.8rem;
+}
+
 .department-sidebar__expand {
   min-width: 30px;
   border: 0;

@@ -18,7 +18,8 @@ class UserSerializer
       public_name: @user.public_name,
       specialty: @user.specialty,
       bio: @user.bio,
-      image_url: @user.image_url
+      image_url: @user.image_url,
+      country: @user.country
     )
   end
 end

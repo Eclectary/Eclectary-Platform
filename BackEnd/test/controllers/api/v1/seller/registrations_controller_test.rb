@@ -11,7 +11,8 @@ class Api::V1::Seller::RegistrationsControllerTest < ActionDispatch::Integration
         public_name: "North Star Studio",
         specialty: "Ceramics",
         bio: "Small-batch functional pottery.",
-        image_url: "https://example.com/north-star.jpg"
+        image_url: "https://example.com/north-star.jpg",
+        country: " Canada "
       }
     }
   end
@@ -32,6 +33,8 @@ class Api::V1::Seller::RegistrationsControllerTest < ActionDispatch::Integration
     assert customer.seller?
     assert_equal "North Star Studio", customer.public_name
     assert_equal "Ceramics", customer.specialty
+    assert_equal "Canada", customer.country
+    assert_equal "Canada", response.parsed_body.fetch("country")
     assert_equal cart, customer.cart
     assert_equal orders, customer.orders.to_a
     assert_equal "seller", response.parsed_body.fetch("role")

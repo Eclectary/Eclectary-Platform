@@ -105,12 +105,6 @@
   font: var(--text-nav);
 }
 
-.seller-detail__products {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: var(--space-6);
-}
-
 .seller-detail__empty-catalog {
   padding: var(--space-12) var(--space-6);
   border: 1px solid var(--border-aura);
@@ -154,7 +148,4 @@
     gap: var(--space-2);
   }
 
-  .seller-detail__products {
-    grid-template-columns: 1fr;
-  }
 }

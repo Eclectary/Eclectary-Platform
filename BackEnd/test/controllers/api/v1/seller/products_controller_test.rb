@@ -83,7 +83,11 @@ class Api::V1::Seller::ProductsControllerTest < ActionDispatch::IntegrationTest
       { description: "Reviewed description" },
       { price: "31.50" },
       { category_id: categories(:two).id },
-      { subcategory: "Reviewed subcategory" }
+      { subcategory: "Reviewed subcategory" },
+      { materials: [ "Clay" ] },
+      { colors: [ "Blue" ] },
+      { personalizable: true },
+      { made_to_order: true }
     ]
 
     changes.each do |attributes|
@@ -96,6 +100,26 @@ class Api::V1::Seller::ProductsControllerTest < ActionDispatch::IntegrationTest
 
       assert_response :success
       assert_equal "pending", product.reload.approval_status, "Expected #{attributes.keys.first} to trigger review"
+    end
+
+    test "listing attributes and seller country are serialized and empty multipart arrays can be cleared" do
+      @seller.update!(country: "Canada")
+      product = products(:one)
+      patch "/api/v1/seller/products/#{product.id}",
+        params: { product: { materials: [ " Clay ", "Wood" ], colors: [ "Blue" ], personalizable: true, made_to_order: true } },
+        headers: auth_headers, as: :json
+      assert_response :success
+      assert_equal [ "Clay", "Wood" ], response.parsed_body.dig("data", "materials")
+      assert_equal [ "Blue" ], response.parsed_body.dig("data", "colors")
+      assert_equal true, response.parsed_body.dig("data", "personalizable")
+      assert_equal true, response.parsed_body.dig("data", "made_to_order")
+      assert_equal "Canada", response.parsed_body.dig("data", "seller_country")
+
+      patch "/api/v1/seller/products/#{product.id}",
+        params: { product: { materials: [ "" ], colors: [ "" ] } }, headers: auth_headers
+      assert_response :success
+      assert_empty product.reload.materials
+      assert_empty product.colors
     end
 
     product = products(:one)

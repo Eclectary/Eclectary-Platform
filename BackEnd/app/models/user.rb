@@ -11,7 +11,7 @@ class User < ApplicationRecord
   validates :email, presence: true, uniqueness: { case_sensitive: false }
   validates :password, length: { minimum: 8 }, allow_nil: true
   validates :role, presence: true, inclusion: { in: %w[customer seller administrator] }
-  validates :public_name, :specialty, length: { maximum: 255 }
+  validates :public_name, :specialty, :country, length: { maximum: 255 }
   validates :bio, length: { maximum: 2000 }
   validates :image_url, format: { with: /\Ahttps?:\/\/[^\s]+\z/ }, allow_blank: true
 
@@ -41,5 +41,6 @@ class User < ApplicationRecord
 
   def normalize_email
     self.email = self.class.normalize_email(email)
+    self.country = country.strip.presence if country
   end
 end

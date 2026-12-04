@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_184405) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_210000) do
   create_schema "extensions"
 
   # These are extensions that must be enabled in order to support this database
@@ -122,9 +122,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_184405) do
     t.boolean "active", default: true, null: false
     t.string "approval_status", default: "pending", null: false
     t.bigint "category_id", null: false
+    t.text "colors", default: [], null: false, array: true
     t.datetime "created_at", null: false
     t.text "description"
     t.text "intentions", default: [], null: false, array: true
+    t.boolean "made_to_order", default: false, null: false
+    t.text "materials", default: [], null: false, array: true
+    t.boolean "personalizable", default: false, null: false
     t.decimal "price"
     t.bigint "seller_id", null: false
     t.string "subcategory"
@@ -138,6 +142,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_184405) do
 
   create_table "public.users", force: :cascade do |t|
     t.text "bio"
+    t.string "country"
     t.datetime "created_at", null: false
     t.string "email", null: false
     t.string "image_url"

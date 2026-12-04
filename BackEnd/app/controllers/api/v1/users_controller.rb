@@ -60,6 +60,6 @@ class Api::V1::UsersController < Api::V1::BaseController
   end
 
   def profile_params
-    require_object_parameter(:user).permit(:public_name, :specialty, :bio, :image_url)
+    require_object_parameter(:user).permit(:public_name, :specialty, :bio, :image_url, :country)
   end
 end

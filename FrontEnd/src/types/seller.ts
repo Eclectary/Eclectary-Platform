@@ -4,5 +4,6 @@ export interface Seller {
   image: string;
   specialty: string;
   bio: string;
+  country?: string | null;
   categories?: string[];
 }

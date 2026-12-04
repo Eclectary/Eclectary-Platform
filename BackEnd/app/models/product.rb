@@ -1,6 +1,6 @@
 class Product < ApplicationRecord
   APPROVAL_STATUSES = %w[pending approved rejected].freeze
-  MATERIAL_REVIEW_ATTRIBUTES = %w[title description price category_id subcategory intentions].freeze
+  MATERIAL_REVIEW_ATTRIBUTES = %w[title description price category_id subcategory intentions materials colors personalizable made_to_order].freeze
   SUPPORTED_IMAGE_CONTENT_TYPES = %w[image/jpeg image/png image/webp].freeze
   MAX_IMAGE_SIZE = 5.megabytes
 
@@ -18,6 +18,8 @@ class Product < ApplicationRecord
   validates :title, presence: true
   validates :price, presence: true, numericality: { greater_than_or_equal_to: 0 }
   validates :approval_status, presence: true, inclusion: { in: APPROVAL_STATUSES }
+  before_validation :normalize_listing_attributes
+  validate :listing_attributes_are_valid
   validate :images_are_supported
 
   def approved?
@@ -41,6 +43,24 @@ class Product < ApplicationRecord
   end
 
   private
+
+  def normalize_listing_attributes
+    %i[materials colors].each do |attribute|
+      values = public_send(attribute)
+      next unless values.is_a?(Array)
+
+      public_send("#{attribute}=", values.map { |value| value.is_a?(String) ? value.strip : value }.reject { |value| value == "" }.uniq)
+    end
+  end
+
+  def listing_attributes_are_valid
+    %i[materials colors].each do |attribute|
+      values = public_send(attribute)
+      unless values.is_a?(Array) && values.size <= 20 && values.all? { |value| value.is_a?(String) && value.length <= 60 }
+        errors.add(attribute, "must contain at most 20 names of up to 60 characters")
+      end
+    end
+  end
 
   def images_are_supported
     images.each do |image|

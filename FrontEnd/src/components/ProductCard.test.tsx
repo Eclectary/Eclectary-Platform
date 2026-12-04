@@ -254,7 +254,9 @@ describe('ProductCard', () => {
     };
 
     renderProductCard(productWithLongTitle);
-    expect(screen.getByText('This is a very long product title that might wrap to multiple lines')).toBeInTheDocument();
+    const title = screen.getByRole('link', { name: productWithLongTitle.title });
+    expect(title).toHaveAttribute('title', productWithLongTitle.title);
+    expect(title).toHaveAttribute('href', '/product/1');
   });
 
   it('should render as an article element', () => {

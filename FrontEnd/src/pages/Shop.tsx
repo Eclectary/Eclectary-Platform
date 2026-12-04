@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { SlidersHorizontal } from 'lucide-react';
 
 import ProductCard from '../components/ProductCard';
 import DepartmentSidebar from '../components/DepartmentSidebar';
@@ -9,6 +10,7 @@ import logo from '../assets/images/eclectary logo nb.png';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { intentions, intentionKeywords } from '../data/intentions';
+import { COLOR_OPTIONS, MATERIAL_OPTIONS, normalizeAttribute } from '../data/productAttributes';
 import { getProducts } from '../services/productApi';
 import { getCategories } from '../services/categoryApi';
 import { getPublicSellers } from '../services/sellerApi';
@@ -46,6 +48,7 @@ const collectionDescriptions: Record<string, string> = {
 
 // Matches the single-column breakpoint in shop.css.
 const DESKTOP_MEDIA_QUERY = '(min-width: 901px)';
+const SIDEBAR_STORAGE_KEY = 'eclectary-desktop-filters-collapsed';
 
 function useIsDesktop() {
   const [isDesktop, setIsDesktop] = useState(() => (
@@ -87,9 +90,19 @@ function Shop() {
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [categoriesError, setCategoriesError] = useState<string | null>(null);
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
+  const [desktopFiltersCollapsed, setDesktopFiltersCollapsed] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.sessionStorage.getItem(SIDEBAR_STORAGE_KEY) === 'true';
+    } catch (error) {
+      console.warn('Unable to read the filter sidebar preference.', error);
+      return false;
+    }
+  });
   const filterToggleRef = useRef<HTMLButtonElement>(null);
   const sidebarRef = useRef<HTMLElement>(null);
   const isDesktop = useIsDesktop();
+  const desktopCollapsed = isDesktop && desktopFiltersCollapsed;
   const [openFilterSections, setOpenFilterSections] = useState(() => ({
   categories: false,
   intentions: false,
@@ -104,6 +117,11 @@ function Shop() {
   const category = searchParams.get('category') ?? '';
   const subcategory = searchParams.get('subcategory') ?? '';
   const priceBucket = searchParams.get('price') ?? '';
+  const materials = useMemo(() => searchParams.getAll('material').filter((value) => value.trim()), [searchParams]);
+  const colors = useMemo(() => searchParams.getAll('color').filter((value) => value.trim()), [searchParams]);
+  const country = searchParams.get('country') ?? '';
+  const personalizable = searchParams.get('personalizable') === 'true';
+  const madeToOrder = searchParams.get('made-to-order') === 'true';
   const sort = searchParams.get('sort') ?? '';
   const collectionName = collectionNames[collection];
   const departmentCategories = collection
@@ -112,6 +130,15 @@ function Shop() {
   const selectedCategory = departmentCategories.find((item) => item.id === category);
   const activeCategory = selectedCategory ? category : '';
   const activeSubcategory = selectedCategory?.childSubcategories?.includes(subcategory) ? subcategory : '';
+
+  const setDesktopSidebarCollapsed = (collapsed: boolean) => {
+    setDesktopFiltersCollapsed(collapsed);
+    try {
+      window.sessionStorage.setItem(SIDEBAR_STORAGE_KEY, String(collapsed));
+    } catch (error) {
+      console.warn('Unable to save the filter sidebar preference.', error);
+    }
+  };
 
   const setFilterParam = (key: string, nextValue: string) => {
     const nextParams = new URLSearchParams(searchParams);
@@ -122,6 +149,17 @@ function Shop() {
       nextParams.delete(key);
     }
 
+    setSearchParams(nextParams);
+  };
+
+  const toggleMultiFilter = (key: 'material' | 'color', value: string) => {
+    const nextParams = new URLSearchParams(searchParams);
+    const values = nextParams.getAll(key);
+    const isSelected = values.some((item) => normalizeAttribute(item) === normalizeAttribute(value));
+    nextParams.delete(key);
+    values.filter((item) => normalizeAttribute(item) !== normalizeAttribute(value))
+      .forEach((item) => nextParams.append(key, item));
+    if (!isSelected) nextParams.append(key, value);
     setSearchParams(nextParams);
   };
 
@@ -164,6 +202,7 @@ function Shop() {
     nextParams.delete('subcategory');
     nextParams.delete('price');
     nextParams.delete('sort');
+    ['material', 'color', 'country', 'personalizable', 'made-to-order'].forEach((key) => nextParams.delete(key));
     setSearchParams(nextParams);
   };
 
@@ -272,11 +311,28 @@ function Shop() {
 
   const activePriceBucket = PRICE_BUCKETS.find((bucket) => bucket.id === priceBucket);
 
+  const collectionProducts = useMemo(() => collection
+    ? products.filter((product) => getProductCollection(product, categories) === collection)
+    : products, [products, categories, collection]);
+  const filterOptions = useMemo(() => {
+    const uniqueNames = (values: (string | null | undefined)[]) => {
+      const names = new Map<string, string>();
+      values.forEach((value) => {
+        const name = value?.trim();
+        if (name && !names.has(name.toLowerCase())) names.set(name.toLowerCase(), name);
+      });
+      return [...names.values()];
+    };
+    return {
+      materials: uniqueNames([...MATERIAL_OPTIONS, ...collectionProducts.flatMap((product) => product.materials ?? []), ...materials]),
+      colors: uniqueNames([...COLOR_OPTIONS, ...collectionProducts.flatMap((product) => product.colors ?? []), ...colors]),
+      countries: uniqueNames(collectionProducts.map((product) => product.seller_country)).sort((a, b) => a.localeCompare(b)),
+      intentions: uniqueNames([...intentions, ...collectionProducts.flatMap((product) => product.intentions ?? [])]).sort((a, b) => a.localeCompare(b)),
+    };
+  }, [collectionProducts, materials, colors]);
+
   const filteredProducts = useMemo(() => {
     const normalized = searchTerm.trim().toLowerCase();
-    const collectionProducts = collection
-      ? products.filter((product) => getProductCollection(product, categories) === collection)
-      : products;
     const categoryProducts = activeCategory
       ? collectionProducts.filter((product) => (
         Boolean(selectedCategory && (
@@ -334,8 +390,18 @@ const intentionProducts = intention
       ))
       : intentionProducts;
 
+    const additionalFilteredProducts = collectionName ? priceProducts.filter((product) => {
+      const matchesName = (values: string[] | undefined, selected: string[]) =>
+        selected.length === 0 || (values ?? []).some((value) => selected.some((item) => normalizeAttribute(value) === normalizeAttribute(item)));
+      return (collection === 'digital-creations' || matchesName(product.materials, materials))
+        && matchesName(product.colors, colors)
+        && (!country || product.seller_country?.trim().toLowerCase() === country.trim().toLowerCase())
+        && (!personalizable || product.personalizable)
+        && (!madeToOrder || product.made_to_order);
+    }) : priceProducts;
+
     const searchedProducts = normalized
-  ? priceProducts.filter((product) => {
+  ? additionalFilteredProducts.filter((product) => {
       const haystack = [
         product.title,
         product.description,
@@ -348,7 +414,7 @@ const intentionProducts = intention
 
       return haystack.includes(normalized);
     })
-  : priceProducts;
+  : additionalFilteredProducts;
 
     const sortedProducts = [...searchedProducts];
 
@@ -370,7 +436,7 @@ const intentionProducts = intention
     }
 
     return sortedProducts;
-  }, [activeCategory, activePriceBucket, activeSubcategory, categories, collection, intention, products, searchTerm, selectedCategory, sort]);
+  }, [activeCategory, activePriceBucket, activeSubcategory, collection, collectionName, collectionProducts, colors, country, intention, madeToOrder, materials, personalizable, searchTerm, selectedCategory, sort]);
 
   const filteredSellers = useMemo(() => {
     if (collection) {
@@ -571,7 +637,7 @@ const intentionProducts = intention
       )}
 
       {collectionName ? (
-        <div className="shop-layout">
+        <div className={`shop-layout${desktopCollapsed ? ' shop-layout--filters-collapsed' : ''}`}>
           <button
             type="button"
             className="shop-filters-toggle"
@@ -588,34 +654,47 @@ const intentionProducts = intention
             id="shop-filters"
             ref={sidebarRef}
             className={`shop-sidebar${isFiltersOpen ? ' shop-sidebar--open' : ''}`}
+            hidden={desktopCollapsed}
             aria-label={`${collectionName} navigation and filters`}
             aria-modal={!isDesktop}
             tabIndex={-1}
           >
-            {categoriesLoading && <p className="shop-data-state" role="status">Loading categories...</p>}
-            {!categoriesLoading && categoriesError && (
-              <div className="shop-data-state" role="alert">
-                <p>{categoriesError}</p>
-                <button type="button" className="shop-clear-search" onClick={() => void retryCategories()}>Retry loading categories</button>
-              </div>
-            )}
-            <DepartmentSidebar
-              key={collection}
-              department={collection as 'purely-handmade' | 'digital-creations' | 'custom-printing'}
-              categories={departmentCategories}
-              activeCategory={activeCategory}
-              activeSubcategory={activeSubcategory}
-              activeIntention={intention}
-              activePrice={priceBucket}
-              priceBuckets={PRICE_BUCKETS}
-              intentions={intentions}
-              openSections={openFilterSections}
-              onSectionToggle={(section, open) => setOpenFilterSections((sections) => ({ ...sections, [section]: open }))}
-              onCategorySelect={selectCategory}
-              onIntentionSelect={selectIntention}
-              onPriceSelect={selectPrice}
-              onClear={clearDepartmentFilters}
-            />
+            <div className="shop-sidebar__content">
+              {categoriesLoading && <p className="shop-data-state" role="status">Loading categories...</p>}
+              {!categoriesLoading && categoriesError && (
+                <div className="shop-data-state" role="alert">
+                  <p>{categoriesError}</p>
+                  <button type="button" className="shop-clear-search" onClick={() => void retryCategories()}>Retry loading categories</button>
+                </div>
+              )}
+              <DepartmentSidebar
+                key={collection}
+                department={collection as 'purely-handmade' | 'digital-creations' | 'custom-printing'}
+                categories={departmentCategories}
+                activeCategory={activeCategory}
+                activeSubcategory={activeSubcategory}
+                activeIntention={intention}
+                activePrice={priceBucket}
+                priceBuckets={PRICE_BUCKETS}
+                intentions={filterOptions.intentions}
+                materials={filterOptions.materials}
+                colors={filterOptions.colors}
+                countries={filterOptions.countries}
+                activeMaterials={materials}
+                activeColors={colors}
+                activeCountry={country}
+                personalizable={personalizable}
+                madeToOrder={madeToOrder}
+                onFilterSelect={setFilterParam}
+                onMultiFilterToggle={toggleMultiFilter}
+                openSections={openFilterSections}
+                onSectionToggle={(section, open) => setOpenFilterSections((sections) => ({ ...sections, [section]: open }))}
+                onCategorySelect={selectCategory}
+                onIntentionSelect={selectIntention}
+                onPriceSelect={selectPrice}
+                onClear={clearDepartmentFilters}
+              />
+            </div>
           </aside>
           {isFiltersOpen && !isDesktop && (
             <button type="button" className="shop-sidebar-backdrop" aria-label="Close department navigation" onClick={() => { setIsFiltersOpen(false); filterToggleRef.current?.focus(); }} />
@@ -623,7 +702,16 @@ const intentionProducts = intention
 
           <div className="shop-main">
             <div className="shop-toolbar">
-              {!productsLoading && !productsError && (searchTerm || intention || category || priceBucket) ? (
+              {isDesktop && (
+                <button type="button" className="shop-toolbar__filters"
+                  aria-label={desktopCollapsed ? 'Expand filters' : 'Collapse filters'}
+                  aria-expanded={!desktopCollapsed} aria-controls="shop-filters"
+                  onClick={() => setDesktopSidebarCollapsed(!desktopCollapsed)}>
+                  <SlidersHorizontal size={18} aria-hidden="true" />
+                  Filters
+                </button>
+              )}
+              {!productsLoading && !productsError && (searchTerm || intention || category || priceBucket || (collection !== 'digital-creations' && materials.length > 0) || colors.length > 0 || country || personalizable || madeToOrder) ? (
                 <p className="shop-results-summary">
                   {filteredProducts.length} result{filteredProducts.length === 1 ? '' : 's'}
                   {searchTerm && ` for “${searchTerm}”`}

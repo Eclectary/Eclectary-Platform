@@ -47,6 +47,7 @@ describe('seller onboarding', () => {
     await user.type(screen.getByLabelText('Shop name'), '  Clay Studio  ');
     await user.type(screen.getByLabelText('What do you make?'), '  Ceramics  ');
     await user.type(screen.getByLabelText(/Shop story/), '  Handmade bowls.  ');
+    await user.type(screen.getByLabelText(/Shop country/), ' Canada ');
     await user.click(screen.getByRole('button', { name: 'Create seller profile' }));
 
     expect(becomeSeller).toHaveBeenCalledWith({
@@ -54,6 +55,7 @@ describe('seller onboarding', () => {
       specialty: 'Ceramics',
       bio: 'Handmade bowls.',
       image_url: '',
+      country: 'Canada',
     });
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/dashboard'));
   });

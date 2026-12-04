@@ -12,6 +12,36 @@ git submodule update --init --recursive
 
 ## Run Eclectary
 
+### Marketplace filter data
+
+Sellers can select common material and color names or enter comma-separated
+names and mark listings as personalizable or made to order in the product form.
+Listing attribute changes
+return reviewed products to pending approval. Sellers can enter or update their
+shop country during onboarding or on their account profile; use the full country
+name consistently. Filters use listing values and seller countries from the
+current department, matching names case-insensitively. Multiple material or
+color selections match any value within that group; different groups combine.
+The sidebar also shows seller-entered names present in that department.
+Existing products and seller profiles have no values until their owners provide
+them.
+
+Free shipping and on-sale filters are shown as unavailable: checkout currently charges a
+fixed order-level shipping amount, and there is no product discount system.
+These filters require authoritative, checkout-enforced shipping eligibility and
+active discount data before they can be enabled.
+
+The filter fields require an additive database migration. After independently
+confirming the target database and deployment window, an operator may run:
+
+```bash
+cd BackEnd
+bundle exec rails db:migrate
+```
+
+Do not run this against a shared database without authorization. No migration or
+seed is run automatically by these changes.
+
 The local full-stack endpoints are:
 
 - Rails: `http://localhost:3000`

@@ -315,11 +315,6 @@
     #FFF8EF 100%
   );
 }
-.legacy-home .product-card {
-  height: auto;
-  align-self: start;
-}
-
 .legacy-home .product-card:hover,
 .legacy-home .product-card:focus-within {
   box-shadow: 0 8px 18px rgba(88, 23, 76, 0.14);
@@ -538,12 +533,6 @@
   color: var(--color-muted);
 }
 
-.home-search-products {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 24px;
-}
-
 .legacy-search-bar {
   display: flex;
   align-items: center;
@@ -674,17 +663,6 @@
 .home-section-link:hover,
 .home-section-link:focus-visible { color: #A14D76; }
 
-.home-product-grid {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 10px;
-  align-items: stretch;
-}
-
-.home-product-grid .product-card {
-  height: 100%;
-}
-
 .home-product-state {
   grid-column: 1 / -1;
   margin: 0;
@@ -721,12 +699,6 @@
 .home-product-retry:hover,
 .home-product-retry:focus-visible {
   background: #A14D76;
-}
-
-@media (max-width: 1200px) {
-  .home-product-grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
 }
 
 .home-category-section { padding-top: 36px; }
@@ -854,8 +826,6 @@
 
   .makers-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
-  .home-product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-
   .home-category-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
@@ -864,11 +834,6 @@
     align-items: flex-start;
     flex-direction: column;
     gap: 6px;
-  }
-
-  .home-search-products {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
   }
 
   .legacy-home {
@@ -946,8 +911,6 @@
   }
   .makers-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 0; }
 
-  .home-product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-
   .home-category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 
   .home-category-grid .category-card__link { min-height: 110px; }
@@ -984,8 +947,6 @@
   .sellers-grid {
     gap: 18px;
   }
-
-  .home-product-grid { grid-template-columns: 1fr 1fr; }
 
   .sellers-view-all {
     text-align: center;

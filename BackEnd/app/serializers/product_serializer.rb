@@ -24,6 +24,11 @@ class ProductSerializer
       category_name: @product.category.name,
       subcategory: @product.subcategory,
       intentions: @product.intentions,
+      materials: @product.materials,
+      colors: @product.colors,
+      personalizable: @product.personalizable,
+      made_to_order: @product.made_to_order,
+      seller_country: @product.seller.country,
       created_at: @product.created_at,
       updated_at: @product.updated_at
     }

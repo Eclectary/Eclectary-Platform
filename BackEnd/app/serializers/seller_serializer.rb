@@ -9,7 +9,8 @@ class SellerSerializer
       name: @seller.public_name.presence || "Maker ##{@seller.id}",
       image: @seller.image_url.presence,
       specialty: @seller.specialty.presence,
-      bio: @seller.bio.presence
+      bio: @seller.bio.presence,
+      country: @seller.country
     }
   end
 end

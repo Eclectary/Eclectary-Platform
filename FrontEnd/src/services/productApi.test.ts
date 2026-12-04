@@ -227,6 +227,21 @@ describe('seller product mutations', () => {
     expect(body.has('product[active]')).toBe(false);
   });
 
+  it('sends listing filters in JSON and multipart, including cleared arrays', async () => {
+    postMock.mockResolvedValue({ data: { data: responseProduct } });
+    const fields = { materials: ['Clay', 'Wood'], colors: ['Blue'], personalizable: true, made_to_order: false };
+    await createProduct({ ...input, ...fields });
+    expect(postMock).toHaveBeenLastCalledWith('/seller/products', { product: { ...input, ...fields } });
+
+    await createProduct({ ...input, ...fields, materials: [], intentions: [], images: [new File(['x'], 'image.png')] });
+    const body = postMock.mock.calls[1][1] as FormData;
+    expect(body.getAll('product[materials][]')).toEqual(['']);
+    expect(body.getAll('product[intentions][]')).toEqual(['']);
+    expect(body.getAll('product[colors][]')).toEqual(['Blue']);
+    expect(body.get('product[personalizable]')).toBe('true');
+    expect(body.get('product[made_to_order]')).toBe('false');
+  });
+
   it('deactivates through the dedicated member endpoint', async () => {
     patchMock.mockResolvedValue({ data: { data: { ...responseProduct, active: false } } });
 

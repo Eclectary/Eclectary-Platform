@@ -8,5 +8,6 @@ export interface User {
   specialty?: string | null;
   bio?: string | null;
   image_url?: string | null;
+  country?: string | null;
 }
 

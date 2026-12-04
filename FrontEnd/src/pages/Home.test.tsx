@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
@@ -80,12 +80,18 @@ describe('Homepage products', () => {
   });
 
   it('renders loaded products in trending and recommendations', async () => {
-    getProductsMock.mockResolvedValue(products);
+    const tenProducts = Array.from({ length: 10 }, (_, index) => ({
+      ...products[index % products.length], id: index + 1, title: `Product ${index + 1}`,
+    }));
+    getProductsMock.mockResolvedValue(tenProducts);
     renderHome();
 
     expect(await screen.findByRole('heading', { name: 'Product 1' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Product 5' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Product 6' })).toBeInTheDocument();
+    const trending = screen.getByRole('region', { name: 'Trending now' });
+    const recommendations = screen.getByRole('region', { name: 'Picked for you' });
+    expect(within(trending).getAllByRole('article')).toHaveLength(5);
+    expect(within(recommendations).getAllByRole('article')).toHaveLength(5);
+    expect(within(recommendations).getByRole('heading', { name: 'Product 10' })).toBeInTheDocument();
     expect(getProductsMock).toHaveBeenCalledOnce();
   });
 

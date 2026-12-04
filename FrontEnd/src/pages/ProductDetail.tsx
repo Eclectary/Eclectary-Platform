@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { isAxiosError } from 'axios';
 
 import ProductCard from '../components/ProductCard';
@@ -9,8 +9,31 @@ import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 import { getPublicSellerById, getSellers } from '../services/sellerApi';
 import { getProductById, getProducts } from '../services/productApi';
+import { getCategories } from '../services/categoryApi';
+import { categories as categoryMetadata, getProductCollection } from '../data/categories';
 import type { Product, Seller } from '../types';
 import '../styles/product-detail.css';
+
+function getOrigin(state: unknown): string | undefined {
+  if (!state || typeof state !== 'object') return undefined;
+  const from = Reflect.get(state, 'from');
+  if (!from || typeof from !== 'object') return undefined;
+  const pathname = Reflect.get(from, 'pathname');
+  const search = Reflect.get(from, 'search');
+  const hash = Reflect.get(from, 'hash');
+  if (
+    typeof pathname !== 'string' || !pathname.startsWith('/') || pathname.startsWith('//')
+    || /[\\?#\u0000-\u001f\u007f]/.test(pathname)
+    || typeof search !== 'string' || (search !== '' && !search.startsWith('?'))
+    || typeof hash !== 'string' || (hash !== '' && !hash.startsWith('#'))
+    || /[\u0000-\u001f\u007f]/.test(search + hash)
+  ) return undefined;
+  return `${pathname}${search}${hash}`;
+}
+
+function isDepartment(collection: unknown): collection is NonNullable<Product['collection']> {
+  return collection === 'purely-handmade' || collection === 'digital-creations' || collection === 'custom-printing';
+}
 
 function ProductDetail() {
   const { id } = useParams();
@@ -18,7 +41,9 @@ function ProductDetail() {
 }
 
 function ProductDetailLoader({ productId }: { productId?: string }) {
+  const origin = getOrigin(useLocation().state);
   const [product, setProduct] = useState<Product | null>(null);
+  const [department, setDepartment] = useState<Product['collection']>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
@@ -29,7 +54,20 @@ function ProductDetailLoader({ productId }: { productId?: string }) {
     if (!productId) return;
 
     void getProductById(productId)
-      .then((data) => { if (active) setProduct(data); })
+      .then(async (data) => {
+        let collection = isDepartment(data.collection) ? data.collection : getProductCollection(data, categoryMetadata);
+        if (!origin && !collection && data.category_id !== undefined) {
+          try {
+            collection = getProductCollection(data, await getCategories());
+          } catch (error) {
+            console.warn('Unable to determine the product department.', error);
+          }
+        }
+        if (active) {
+          setDepartment(collection);
+          setProduct(data);
+        }
+      })
       .catch((error: unknown) => {
         if (active) setError(!(isAxiosError(error) && error.response?.status === 404));
       })
@@ -41,7 +79,9 @@ function ProductDetailLoader({ productId }: { productId?: string }) {
       .catch(() => { if (active) setRelatedError(true); });
 
     return () => { active = false; };
-  }, [productId]);
+  }, [productId, origin]);
+
+  const backTo = origin ?? (department ? `/shop?collection=${encodeURIComponent(department)}` : '/shop');
 
   if (productId && loading) {
     return <section className="product-detail product-detail--empty" role="status">Loading product...</section>;
@@ -51,7 +91,7 @@ function ProductDetailLoader({ productId }: { productId?: string }) {
     return (
       <section className="product-detail product-detail--empty">
         <p role="alert">Unable to load this product.</p>
-        <Link className="product-detail__back-link" to="/shop">Return to the shop</Link>
+        <Link className="product-detail__back-link" to={backTo}>Return to the shop</Link>
       </section>
     );
   }
@@ -61,20 +101,21 @@ function ProductDetailLoader({ productId }: { productId?: string }) {
       <section className="product-detail product-detail--empty" aria-live="polite">
         <p className="product-detail__eyebrow">Product not found</p>
         <h1>That item is no longer available.</h1>
-        <Link className="product-detail__back-link" to="/shop">
+        <Link className="product-detail__back-link" to={backTo}>
           Return to the shop
         </Link>
       </section>
     );
   }
 
-  return <ProductDetailContent product={product} relatedProducts={relatedProducts} relatedError={relatedError} />;
+  return <ProductDetailContent product={product} relatedProducts={relatedProducts} relatedError={relatedError} backTo={backTo} />;
 }
 
-function ProductDetailContent({ product, relatedProducts, relatedError }: {
+function ProductDetailContent({ product, relatedProducts, relatedError, backTo }: {
   product: Product;
   relatedProducts: Product[];
   relatedError: boolean;
+  backTo: string;
 }) {
   const { addToCart, isInCart, canModifyCart, mutationLoading, mutationError } = useCart();
   const { toggleWishlist, isWishlisted } = useWishlist();
@@ -116,7 +157,7 @@ function ProductDetailContent({ product, relatedProducts, relatedError }: {
 
   return (
     <article className="product-detail">
-      <Link className="product-detail__back-link" to="/shop">
+      <Link className="product-detail__back-link" to={backTo}>
         ← Back to shop
       </Link>
 

@@ -23,6 +23,7 @@ function BecomeSeller() {
   const [specialty, setSpecialty] = useState("");
   const [bio, setBio] = useState("");
   const [imageUrl, setImageUrl] = useState("");
+  const [country, setCountry] = useState("");
   const [errors, setErrors] = useState<SellerFormErrors>({});
   const [submitting, setSubmitting] = useState(false);
 
@@ -59,6 +60,7 @@ function BecomeSeller() {
         specialty: normalizedSpecialty,
         bio: bio.trim(),
         image_url: normalizedImageUrl,
+        ...(country.trim() ? { country: country.trim() } : {}),
       });
       navigate("/dashboard", { replace: true });
     } catch (error) {
@@ -110,6 +112,12 @@ function BecomeSeller() {
                 required
               />
               {errors.specialty && <p className="login-error">{errors.specialty}</p>}
+            </div>
+
+            <div className="login-field">
+              <label htmlFor="seller-country">Shop country <span>(optional)</span></label>
+              <input id="seller-country" value={country} onChange={(event) => setCountry(event.target.value)} maxLength={255} autoComplete="country-name" />
+              <p>Enter the full name of the country where your shop is located.</p>
             </div>
 
             <div className="login-field">

@@ -13,6 +13,18 @@ class Api::V1::UsersControllerTest < ActionDispatch::IntegrationTest
     { "Authorization" => "Bearer #{JsonWebToken.encode(user_id: user.id)}" }
   end
 
+  test "seller can update and clear their shop country" do
+    seller = users(:two)
+    patch "/api/v1/users/me", params: { user: { country: " Canada " } }, headers: auth_headers(seller)
+    assert_response :success
+    assert_equal "Canada", response.parsed_body.fetch("country")
+    assert_equal "Canada", seller.reload.country
+
+    patch "/api/v1/users/me", params: { user: { country: "" } }, headers: auth_headers(seller)
+    assert_response :success
+    assert_nil seller.reload.country
+  end
+
   # --- Registration ---
 
   test "registration succeeds without authentication" do

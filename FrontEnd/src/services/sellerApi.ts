@@ -8,6 +8,7 @@ interface PublicSeller {
 	image: string | null;
 	specialty: string | null;
 	bio: string | null;
+	country?: string | null;
 }
 
 export interface SellerRegistrationInput {
@@ -15,6 +16,12 @@ export interface SellerRegistrationInput {
 	specialty: string;
 	bio?: string;
 	image_url?: string;
+	country?: string;
+}
+
+export async function updateSellerCountry(country: string): Promise<User> {
+	const response = await api.patch<User>('/users/me', { user: { country } });
+	return response.data;
 }
 
 function toSeller(seller: PublicSeller): Seller {
@@ -24,6 +31,7 @@ function toSeller(seller: PublicSeller): Seller {
 		image: seller.image || '/favicon.svg',
 		specialty: seller.specialty ?? '',
 		bio: seller.bio ?? '',
+		...(seller.country !== undefined && { country: seller.country }),
 	};
 }
 

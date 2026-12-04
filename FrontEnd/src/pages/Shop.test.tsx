@@ -54,6 +54,8 @@ function RouterTestControls() {
       <output data-testid="location-search">{location.search}</output>
       <button type="button" onClick={() => navigate('/shop?search=Other')}>Navigate to another search</button>
       <button type="button" onClick={() => navigate(-1)}>Go back</button>
+      <button type="button" onClick={() => navigate('/shop?collection=digital-creations')}>Open digital department</button>
+      <button type="button" onClick={() => navigate('/shop?collection=purely-handmade')}>Open handmade department</button>
     </>
   );
 }
@@ -95,6 +97,209 @@ afterEach(() => {
 });
 
 describe('Shop live marketplace data', () => {
+  it('collapses and expands the desktop sidebar without changing filters or section state', async () => {
+    getProductsMock.mockResolvedValue([
+      { ...products[0], materials: ['Clay'] },
+      { ...products[1], materials: ['Wood'] },
+    ]);
+    const user = userEvent.setup();
+    const { container } = renderShop('/shop?collection=custom-printing&material=Clay&sort=price-asc');
+    await screen.findByRole('heading', { name: 'First Product' });
+    await user.click(screen.getByText('Material'));
+    expect(screen.getByRole('checkbox', { name: 'Clay' })).toBeChecked();
+    const collapse = screen.getByRole('button', { name: 'Collapse filters' });
+    expect(collapse.closest('.shop-toolbar')).toContainElement(screen.getByLabelText('Sort by'));
+    expect(collapse).toHaveTextContent('Filters');
+    await user.click(collapse);
+    expect(container.querySelector('.shop-layout')).toHaveClass('shop-layout--filters-collapsed');
+    expect(container.querySelector('.shop-sidebar')).not.toBeVisible();
+    const expand = screen.getByRole('button', { name: 'Expand filters' });
+    expect(expand).toBe(collapse);
+    expect(container.querySelector('.shop-sidebar')).not.toContainElement(expand);
+    expect(expand).toHaveFocus();
+    expect(expand).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('checkbox', { name: 'Clay' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Second Product' })).not.toBeInTheDocument();
+    expect(new URLSearchParams(screen.getByTestId('location-search').textContent ?? '').get('material')).toBe('Clay');
+    await user.click(expand);
+    expect(container.querySelector('.shop-layout')).not.toHaveClass('shop-layout--filters-collapsed');
+    expect(container.querySelector('.shop-sidebar')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Collapse filters' })).toHaveFocus();
+    expect(screen.getByRole('checkbox', { name: 'Clay' })).toBeChecked();
+    expect(window.sessionStorage.getItem('eclectary-desktop-filters-collapsed')).toBe('false');
+  });
+
+  it('remembers the desktop sidebar state across departments and remounts', async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderShop('/shop?collection=custom-printing');
+    await user.click(screen.getByRole('button', { name: 'Collapse filters' }));
+    expect(window.sessionStorage.getItem('eclectary-desktop-filters-collapsed')).toBe('true');
+    await user.click(screen.getByRole('button', { name: 'Open digital department' }));
+    expect(screen.getByRole('button', { name: 'Expand filters' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Open handmade department' }));
+    expect(screen.getByRole('button', { name: 'Expand filters' })).toBeInTheDocument();
+    unmount();
+    renderShop('/shop?collection=custom-printing');
+    expect(screen.getByRole('button', { name: 'Expand filters' })).toBeInTheDocument();
+  });
+
+  it('keeps the existing mobile drawer independent of the desktop preference', async () => {
+    window.sessionStorage.setItem('eclectary-desktop-filters-collapsed', 'true');
+    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({
+      matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+    }));
+    const user = userEvent.setup();
+    const { container } = renderShop('/shop?collection=custom-printing');
+    const browse = screen.getByRole('button', { name: 'Browse Custom Printing' });
+    expect(browse).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: 'Expand filters' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Collapse filters' })).not.toBeInTheDocument();
+    await user.click(browse);
+    expect(browse).toHaveAttribute('aria-expanded', 'true');
+    expect(container.querySelector('.shop-sidebar')).toHaveClass('shop-sidebar--open');
+    expect(screen.getByRole('button', { name: 'Close department navigation' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(browse).toHaveAttribute('aria-expanded', 'false');
+    expect(browse).toHaveFocus();
+    expect(window.sessionStorage.getItem('eclectary-desktop-filters-collapsed')).toBe('true');
+  });
+
+  it('restores the desktop preference after crossing the mobile breakpoint', async () => {
+    let mediaChange: ((event: MediaQueryListEvent) => void) | undefined;
+    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({
+      matches: true,
+      addEventListener: (_event: string, callback: (event: MediaQueryListEvent) => void) => { mediaChange = callback; },
+      removeEventListener: vi.fn(),
+    }));
+    const user = userEvent.setup();
+    renderShop('/shop?collection=custom-printing');
+    await user.click(screen.getByRole('button', { name: 'Collapse filters' }));
+    act(() => mediaChange?.({ matches: false } as MediaQueryListEvent));
+    expect(screen.queryByRole('button', { name: 'Expand filters' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Browse Custom Printing' }));
+    expect(screen.getByRole('button', { name: 'Close department navigation' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    act(() => mediaChange?.({ matches: true } as MediaQueryListEvent));
+    expect(screen.getByRole('button', { name: 'Expand filters' })).toBeInTheDocument();
+  });
+
+  it('combines listing and location filters, custom intentions, sorting and clear while preserving search', async () => {
+    getProductsMock.mockResolvedValue([
+      { ...products[0], materials: ['Clay', 'Wood'], colors: ['Blue'], seller_country: 'Canada', personalizable: true, made_to_order: true, intentions: ['Moon Ritual'] },
+      { ...products[1], materials: ['Clay'], colors: ['Red'], seller_country: 'Canada', personalizable: true },
+      { ...products[2], collection: 'purely-handmade', materials: ['Silk'], colors: ['Gold'], seller_country: 'France' },
+    ]);
+    const user = userEvent.setup();
+    renderShop('/shop?collection=custom-printing&search=Product&sort=price-asc');
+    await screen.findByRole('heading', { name: 'First Product' });
+    await user.click(screen.getByText('Material'));
+    expect(screen.queryByRole('checkbox', { name: 'Silk' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('checkbox', { name: 'Clay' }));
+    await user.click(screen.getByText('Color'));
+    await user.click(screen.getByRole('checkbox', { name: 'Blue' }));
+    await user.click(screen.getByText('Customizable'));
+    await user.click(screen.getByRole('checkbox', { name: 'Personalizable' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Made to Order' }));
+    expect(screen.getByRole('checkbox', { name: 'Personalizable' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Made to Order' })).toBeChecked();
+    await user.click(screen.getByRole('checkbox', { name: 'Personalizable' }));
+    expect(screen.getByRole('checkbox', { name: 'Personalizable' })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Made to Order' })).toBeChecked();
+    await user.click(screen.getByRole('checkbox', { name: 'Personalizable' }));
+    await user.click(screen.getByText('Shop Location'));
+    await user.click(screen.getByRole('button', { name: 'Canada' }));
+    await user.click(screen.getByText('Shop by Intention'));
+    await user.click(screen.getByRole('button', { name: 'Moon Ritual' }));
+    expect(screen.getByRole('heading', { name: 'First Product' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Second Product' })).not.toBeInTheDocument();
+    const params = new URLSearchParams(screen.getByTestId('location-search').textContent ?? '');
+    expect(params.get('material')).toBe('Clay');
+    expect(params.get('sort')).toBe('price-asc');
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(screen.getByRole('heading', { name: 'Second Product' })).toBeInTheDocument();
+    const cleared = new URLSearchParams(screen.getByTestId('location-search').textContent ?? '');
+    expect(cleared.get('search')).toBe('Product');
+    expect(cleared.get('collection')).toBe('custom-printing');
+    expect(cleared.has('material')).toBe(false);
+    expect(cleared.has('made-to-order')).toBe(false);
+  });
+
+  it('combines multiple material and color selections with OR within each group and AND across groups', async () => {
+    getProductsMock.mockResolvedValue([
+      { ...products[0], materials: ['clay'], colors: ['Blue'], seller_country: 'Canada' },
+      { ...products[1], materials: ['WOOD'], colors: ['Red'], seller_country: 'Canada' },
+      { ...products[0], id: 4, title: 'Third Product', materials: ['Clay'], colors: ['Green'], seller_country: 'Canada' },
+      { ...products[0], id: 5, title: 'Fourth Product', materials: ['Wood'], colors: ['Red'], seller_country: 'France' },
+    ]);
+    const user = userEvent.setup();
+    renderShop('/shop?collection=custom-printing&material=Clay&material=Wood&color=Blue&color=Red&country=Canada&sort=price-asc');
+    expect(await screen.findByRole('heading', { name: 'First Product' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Second Product' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Third Product' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Fourth Product' })).not.toBeInTheDocument();
+    await user.click(screen.getByText('Material'));
+    expect(screen.getByRole('checkbox', { name: 'Clay' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Wood' })).toBeChecked();
+    await user.click(screen.getByRole('checkbox', { name: 'Clay' }));
+    expect(screen.queryByRole('heading', { name: 'First Product' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Second Product' })).toBeInTheDocument();
+    let params = new URLSearchParams(screen.getByTestId('location-search').textContent ?? '');
+    expect(params.getAll('material')).toEqual(['Wood']);
+    expect(params.getAll('color')).toEqual(['Blue', 'Red']);
+    expect(params.get('country')).toBe('Canada');
+    await user.click(screen.getByRole('checkbox', { name: 'Clay' }));
+    params = new URLSearchParams(screen.getByTestId('location-search').textContent ?? '');
+    expect(params.getAll('material')).toEqual(['Wood', 'Clay']);
+    expect(screen.getByRole('heading', { name: 'First Product' })).toBeInTheDocument();
+    await user.click(screen.getByText('Color'));
+    await user.click(screen.getByRole('checkbox', { name: 'Red' }));
+    expect(screen.queryByRole('heading', { name: 'Second Product' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'First Product' })).toBeInTheDocument();
+    await user.click(screen.getByText('Material'));
+    await user.click(screen.getByText('Material'));
+    expect(screen.getByRole('checkbox', { name: 'Wood' })).toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+    params = new URLSearchParams(screen.getByTestId('location-search').textContent ?? '');
+    expect(params.getAll('material')).toEqual([]);
+    expect(params.getAll('color')).toEqual([]);
+    expect(params.has('country')).toBe(false);
+    expect(screen.getByRole('heading', { name: 'Fourth Product' })).toBeInTheDocument();
+  });
+
+  it('retains seller-entered names as selectable options', async () => {
+    getProductsMock.mockResolvedValue([{ ...products[0], materials: ['Bamboo'], colors: ['Teal'] }]);
+    const user = userEvent.setup();
+    renderShop('/shop?collection=custom-printing');
+    await screen.findByRole('heading', { name: 'First Product' });
+    await user.click(screen.getByText('Material'));
+    await user.click(screen.getByRole('checkbox', { name: 'Bamboo' }));
+    await user.click(screen.getByText('Color'));
+    await user.click(screen.getByRole('checkbox', { name: 'Teal' }));
+    expect(screen.getByRole('heading', { name: 'First Product' })).toBeInTheDocument();
+  });
+
+  it('ignores a physical material URL filter for digital products', async () => {
+    getCategoriesMock.mockResolvedValue([{ id: 'digital-art', apiId: 77, name: 'Digital Art', collection: 'digital-creations' }]);
+    getProductsMock.mockResolvedValue([{ ...products[0], collection: 'digital-creations', colors: ['Blue'] }]);
+    renderShop('/shop?collection=digital-creations&material=Clay&color=Blue');
+    expect(await screen.findByRole('heading', { name: 'First Product' })).toBeInTheDocument();
+    expect(screen.queryByText('Material')).not.toBeInTheDocument();
+  });
+
+  it('offers the standard names even when the current products have no attributes', async () => {
+    const user = userEvent.setup();
+    renderShop('/shop?collection=custom-printing');
+    await screen.findByRole('heading', { name: 'First Product' });
+    await user.click(screen.getByText('Material'));
+    for (const name of ['Cotton', 'Linen', 'Wool', 'Wood', 'Metal', 'Glass', 'Ceramic', 'Clay', 'Resin', 'Leather', 'Paper', 'Stone', 'Other']) {
+      expect(screen.getByRole('checkbox', { name })).toBeInTheDocument();
+    }
+    await user.click(screen.getByText('Color'));
+    for (const name of ['Black', 'White', 'Gray', 'Brown', 'Beige', 'Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Purple', 'Pink', 'Gold', 'Silver', 'Multicolor']) {
+      expect(screen.getByRole('checkbox', { name })).toBeInTheDocument();
+    }
+  });
+
   it.each(['purely-handmade', 'custom-printing', 'digital-creations'])(
     'shows login text and an icon-only cart link for %s',
     async (collection) => {

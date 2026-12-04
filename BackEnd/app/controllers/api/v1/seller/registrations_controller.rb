@@ -28,7 +28,7 @@ module Api
         private
 
         def registration_params
-          require_object_parameter(:seller).permit(:public_name, :specialty, :bio, :image_url)
+          require_object_parameter(:seller).permit(:public_name, :specialty, :bio, :image_url, :country)
         end
       end
     end

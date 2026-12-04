@@ -23,6 +23,43 @@ afterEach(() => {
 });
 
 describe('ProductForm', () => {
+  it('loads and saves listing attributes on edit', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(<ProductForm submitLabel="Save" onSubmit={onSubmit} initialProduct={{
+      id: 1, title: 'Bowl', price: 12, active: true, creator: 'Maker', category_id: 12,
+      materials: ['Clay', 'Wood'], colors: ['Blue'], personalizable: true, made_to_order: false,
+    }} />);
+    await screen.findByRole('option', { name: 'Ceramics' });
+    expect(screen.getByLabelText(/Materials/)).toHaveValue('Clay, Wood');
+    expect(screen.getByLabelText('Personalizable')).toBeChecked();
+    fireEvent.change(screen.getByLabelText(/Colors/), { target: { value: ' Blue, Red ' } });
+    fireEvent.click(screen.getByLabelText('Made to order'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
+      materials: ['Clay', 'Wood'], colors: ['Blue', 'Red'], personalizable: true, made_to_order: true,
+    })));
+  });
+
+  it('saves chosen standard names while preserving seller-entered names', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(<ProductForm submitLabel="Save" onSubmit={onSubmit} initialProduct={{
+      id: 1, title: 'Bowl', price: 12, active: true, creator: 'Maker', category_id: 12,
+      materials: ['Bamboo'], colors: ['Teal'],
+    }} />);
+    await screen.findByRole('option', { name: 'Ceramics' });
+    fireEvent.click(screen.getByText('Choose common materials'));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Cotton' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Clay' }));
+    fireEvent.click(screen.getByText('Choose common colors'));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Blue' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Gold' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Cotton' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
+      materials: ['Bamboo', 'Clay'], colors: ['Teal', 'Blue', 'Gold'],
+    })));
+  });
+
   it.each([
     [422, "Title can't be blank."],
     [403, 'You cannot edit this product.'],

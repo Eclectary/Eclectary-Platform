@@ -44,7 +44,7 @@ function Home() {
   const recommendationCategories = new Set(engagedProducts.map((product) => product.category));
   const trendingProducts = [...marketplaceProducts]
     .sort((first, second) => (second.rating ?? 0) - (first.rating ?? 0))
-    .slice(0, 4);
+    .slice(0, 5);
   const recommendedProducts = (
     engagedProducts.length > 0
       ? marketplaceProducts.filter(
@@ -52,8 +52,8 @@ function Home() {
             recommendationCategories.has(product.category) &&
             !engagedProductIds.includes(product.id)
         )
-      : marketplaceProducts.slice(4, 8)
-  ).slice(0, 4);
+      : marketplaceProducts.slice(5, 10)
+  ).slice(0, 5);
 
   const loadProducts = useCallback(async () => {
     setProductsLoading(true);
@@ -317,7 +317,7 @@ function Home() {
         </section>
       )}
 
-      <section className="home-market-section" aria-labelledby="trending-heading">
+      <section className="home-market-section home-products-section" aria-labelledby="trending-heading">
         <div className="home-section-heading">
           <div>
             <p className="home-section-kicker">Popular right now</p>
@@ -367,7 +367,7 @@ function Home() {
         </div>
       </section>
 
-      <section className="home-market-section home-recommendation-section" aria-labelledby="recommendations-heading">
+      <section className="home-market-section home-products-section home-recommendation-section" aria-labelledby="recommendations-heading">
         <div className="home-section-heading">
           <div>
             <p className="home-section-kicker">A little inspiration</p>

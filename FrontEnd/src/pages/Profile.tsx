@@ -4,6 +4,9 @@ import { Link, useNavigate } from "react-router-dom";
 import Button from "../components/Button";
 import { useAuth } from "../context/AuthContext";
 import { getOrders } from "../services/orderApi";
+import { parseApiError } from "../services/apiErrors";
+import { getCurrentUser } from "../services/authApi";
+import { updateSellerCountry } from "../services/sellerApi";
 import type { Order } from "../types/order";
 import "../styles/profile.css";
 
@@ -23,6 +26,22 @@ function formatDate(dateString: string): string {
 function Profile() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+  const [country, setCountry] = useState(user?.country ?? "");
+  const [countryMessage, setCountryMessage] = useState("");
+  const [savingCountry, setSavingCountry] = useState(false);
+  const [loadingCountry, setLoadingCountry] = useState(user?.role === "seller");
+  useEffect(() => {
+    if (user?.role !== "seller") return;
+    let active = true;
+    getCurrentUser().then((currentUser) => {
+      if (active) setCountry(currentUser.country ?? "");
+    }).catch(() => {
+      if (active) setCountryMessage("Could not load your shop country.");
+    }).finally(() => {
+      if (active) setLoadingCountry(false);
+    });
+    return () => { active = false; };
+  }, [user?.id, user?.role]);
   const displayName = "Eclectary Member";
 
   const [recentOrders, setRecentOrders] = useState<Order[]>([]);
@@ -103,6 +122,28 @@ function Profile() {
               <h2>Profile details</h2>
               <span className="profile-badge">Verified</span>
             </div>
+            {user?.role === "seller" && (
+              <form onSubmit={async (event) => {
+                event.preventDefault();
+                setSavingCountry(true);
+                setCountryMessage("");
+                try {
+                  const updated = await updateSellerCountry(country.trim());
+                  setCountry(updated.country ?? "");
+                  setCountryMessage("Shop country saved.");
+                } catch (error) {
+                  setCountryMessage(parseApiError(error, "Could not save your shop country.").message);
+                } finally {
+                  setSavingCountry(false);
+                }
+              }}>
+                <label htmlFor="shop-country">Shop country</label>{" "}
+                <input id="shop-country" value={country} onChange={(event) => setCountry(event.target.value)} autoComplete="country-name" maxLength={255} disabled={loadingCountry} />{" "}
+                <button type="submit" disabled={savingCountry || loadingCountry}>{savingCountry ? "Saving..." : "Save country"}</button>
+                <p>Enter the full name of the country where your shop is located.</p>
+                {countryMessage && <p role="status">{countryMessage}</p>}
+              </form>
+            )}
 
             <div className="profile-detail-grid">
               {profileDetails.map((detail) => (

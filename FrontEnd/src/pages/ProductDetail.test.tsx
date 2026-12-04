@@ -1,14 +1,16 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
+import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { AxiosError, AxiosHeaders } from 'axios';
 import userEvent from '@testing-library/user-event';
 import ProductDetail from '../pages/ProductDetail';
+import ProductCard from '../components/ProductCard';
 import Cart from '../pages/Cart';
 import { AuthProvider } from '../context/AuthContext';
 import { CartProvider } from '../context/CartContext';
 import { WishlistProvider } from '../context/WishlistContext';
 import { getProductById, getProducts } from '../services/productApi';
+import { getCategories } from '../services/categoryApi';
 import { getPublicSellerById } from '../services/sellerApi';
 import type { Product } from '../types';
 
@@ -78,6 +80,10 @@ vi.mock('../services/productApi', () => ({
   getProducts: vi.fn(),
 }));
 
+vi.mock('../services/categoryApi', () => ({
+  getCategories: vi.fn(),
+}));
+
 // Mock the sellers service
 vi.mock('../services/sellerApi', () => ({
   getPublicSellerById: vi.fn(),
@@ -95,6 +101,8 @@ beforeEach(() => {
   vi.mocked(getProductById).mockReset();
   vi.mocked(getProducts).mockReset();
   vi.mocked(getPublicSellerById).mockReset();
+  vi.mocked(getCategories).mockReset();
+  vi.mocked(getCategories).mockResolvedValue([]);
   vi.mocked(getProducts).mockResolvedValue(productFixtures);
   vi.mocked(getProductById).mockImplementation(async (id) => {
     const product = productFixtures.find((item) => String(item.id) === id);
@@ -142,6 +150,72 @@ const renderProductDetailWithCart = (productId: string | number) => render(
 );
 
 describe('ProductDetail', () => {
+  it.each([
+    '/shop?collection=purely-handmade&material=Cotton&material=Wood&sort=price-asc#products',
+    '/shop?collection=digital-creations&color=Blue&search=moon&sort=newest',
+    '/shop?collection=custom-printing&personalizable=true&price=under-25',
+    '/',
+    '/favorites?view=saved#items',
+  ])('returns to the originating page and its parameters from %s', async (origin) => {
+    const user = userEvent.setup();
+    const Listing = () => {
+      const location = useLocation();
+      return (
+        <>
+          <p data-testid="origin">{location.pathname}{location.search}{location.hash}</p>
+          <ProductCard product={productFixtures[0]} />
+        </>
+      );
+    };
+    render(
+      <MemoryRouter initialEntries={[origin]}>
+        <AuthProvider><CartProvider><WishlistProvider>
+          <Routes>
+            <Route path="/product/:id" element={<ProductDetail />} />
+            <Route path="*" element={<Listing />} />
+          </Routes>
+        </WishlistProvider></CartProvider></AuthProvider>
+      </MemoryRouter>,
+    );
+    await user.click(screen.getByRole('link', { name: 'Moonlit Clay Mug' }));
+    await user.click(await screen.findByRole('link', { name: /back to shop/i }));
+    expect(screen.getByTestId('origin')).toHaveTextContent(origin);
+  });
+
+  it.each(['purely-handmade', 'digital-creations', 'custom-printing'] as const)(
+    'resolves a direct product link to its %s category department',
+    async (collection) => {
+      vi.mocked(getProductById).mockResolvedValue({ ...apiOnlyProduct, seller_id: undefined });
+      vi.mocked(getCategories).mockResolvedValue([
+        { id: 'api-category', apiId: 7, name: 'Category', collection },
+      ]);
+      renderProductDetailWithId(apiOnlyProduct.id);
+      expect(await screen.findByRole('link', { name: /back to shop/i }))
+        .toHaveAttribute('href', `/shop?collection=${collection}`);
+    },
+  );
+
+  it('rejects external return locations and uses the product department', async () => {
+    render(
+      <MemoryRouter initialEntries={[{
+        pathname: '/product/1',
+        state: { from: { pathname: '//evil.example/path', search: '', hash: '' } },
+      }]}>
+        <AuthProvider><CartProvider><WishlistProvider>
+          <Routes><Route path="/product/:id" element={<ProductDetail />} /></Routes>
+        </WishlistProvider></CartProvider></AuthProvider>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole('link', { name: /back to shop/i }))
+      .toHaveAttribute('href', '/shop?collection=purely-handmade');
+  });
+
+  it('uses the general shop when a direct product has no known department', async () => {
+    vi.mocked(getProductById).mockResolvedValue({ ...apiOnlyProduct, seller_id: undefined });
+    renderProductDetailWithId(apiOnlyProduct.id);
+    expect(await screen.findByRole('link', { name: /back to shop/i })).toHaveAttribute('href', '/shop');
+  });
+
   it('loads an API product outside the mock catalog and links its real seller by ID', async () => {
     vi.mocked(getProductById).mockResolvedValue(apiOnlyProduct);
     vi.mocked(getProducts).mockResolvedValue([]);

@@ -18,6 +18,10 @@ export interface ProductMutationInput {
   category_id: number;
   subcategory?: string;
   intentions?: string[];
+  materials?: string[];
+  colors?: string[];
+  personalizable?: boolean;
+  made_to_order?: boolean;
   images?: File[];
 }
 
@@ -42,7 +46,11 @@ function productRequestBody(input: ProductMutationInput): FormData | { product: 
     price: input.price,
     category_id: input.category_id,
     subcategory: input.subcategory,
-    intentions: input.intentions ?? [],
+    ...(input.intentions !== undefined && { intentions: input.intentions }),
+    ...(input.materials !== undefined && { materials: input.materials }),
+    ...(input.colors !== undefined && { colors: input.colors }),
+    ...(input.personalizable !== undefined && { personalizable: input.personalizable }),
+    ...(input.made_to_order !== undefined && { made_to_order: input.made_to_order }),
 };
 
   if (images.length === 0) {
@@ -55,9 +63,15 @@ function productRequestBody(input: ProductMutationInput): FormData | { product: 
   body.append("product[price]", attributes.price);
   body.append("product[category_id]", String(attributes.category_id));
   body.append("product[subcategory]", attributes.subcategory ?? "");
-  attributes.intentions.forEach((intention) => {
-    body.append("product[intentions][]", intention);
+  // An empty multipart array otherwise disappears and cannot clear an existing value.
+  (["materials", "colors", "intentions"] as const).forEach((key) => {
+    const values = attributes[key];
+    if (!values) return;
+    if (values.length === 0) body.append(`product[${key}][]`, "");
+    else values.forEach((value) => body.append(`product[${key}][]`, value));
   });
+  if (attributes.personalizable !== undefined) body.append("product[personalizable]", String(attributes.personalizable));
+  if (attributes.made_to_order !== undefined) body.append("product[made_to_order]", String(attributes.made_to_order));
 
   images.forEach((image) => {
     body.append("product[images][]", image);

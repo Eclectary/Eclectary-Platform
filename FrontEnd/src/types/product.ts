@@ -15,6 +15,11 @@ export interface Product {
 	category_name?: string;
 	subcategory?: string;
 	intentions?: string[];
+	materials?: string[];
+	colors?: string[];
+	personalizable?: boolean;
+	made_to_order?: boolean;
+	seller_country?: string | null;
 	seller?: string;
 	seller_id?: number;
 	creator: string;

@@ -67,13 +67,21 @@ module Api
             :price,
             :category_id,
             :subcategory,
+            :personalizable,
+            :made_to_order,
             intentions: [],
+            materials: [],
+            colors: [],
             images: []
           )
         end
 
         def product_attributes
-          product_params.except(:images)
+          attributes = product_params.except(:images)
+          %i[intentions materials colors].each do |key|
+            attributes[key] = attributes[key].compact_blank if attributes[key].is_a?(Array)
+          end
+          attributes
         end
 
         def uploaded_images

@@ -1,10 +1,12 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
 import ProductImage from '../components/ProductImage';
 import { useCart } from '../context/CartContext';
 import '../styles/cart.css';
 
 function Cart() {
+	const { pathname, search, hash } = useLocation();
+	const returnState = { from: { pathname, search, hash } };
 	const {
 		items,
 		subtotal,
@@ -102,7 +104,7 @@ function Cart() {
 							return (
 							<article className={`cart-item ${isAvailable ? '' : 'cart-item--unavailable'}`} key={item.productId}>
 								{isAvailable ? (
-									<Link className="cart-item__image-link" to={`/product/${item.productId}`}>
+									<Link className="cart-item__image-link" to={`/product/${item.productId}`} state={returnState}>
 										{productImage}
 									</Link>
 								) : (
@@ -110,7 +112,7 @@ function Cart() {
 								)}
 								<div className="cart-item__details">
 									{isAvailable ? (
-										<Link to={`/product/${item.productId}`}><h2>{title}</h2></Link>
+										<Link to={`/product/${item.productId}`} state={returnState}><h2>{title}</h2></Link>
 									) : <h2>{title}</h2>}
 									{product && <p>By {product.creator}</p>}
 									{isAvailable && <span>${product.price.toFixed(2)} each</span>}

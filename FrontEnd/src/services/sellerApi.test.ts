@@ -46,6 +46,11 @@ describe('public seller API', () => {
     expect(getMock).toHaveBeenCalledWith('/sellers/42');
   });
 
+  it('preserves the seller country from the API', async () => {
+    getMock.mockResolvedValue({ data: { data: { ...seller, country: 'Canada' } } });
+    await expect(getPublicSellerById('42')).resolves.toMatchObject({ country: 'Canada' });
+  });
+
   it('propagates list and detail failures instead of falling back to mock sellers', async () => {
     getMock.mockRejectedValue(new Error('Network unavailable'));
     await expect(getPublicSellers()).rejects.toThrow('Network unavailable');

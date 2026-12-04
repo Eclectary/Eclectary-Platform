@@ -1,5 +1,5 @@
 
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useState } from 'react';
 
 import { useCart } from '../context/CartContext';
@@ -49,6 +49,8 @@ function CartIcon() {
 }
 
 function ProductCard({ product }: ProductCardProps) {
+  const { pathname, search, hash } = useLocation();
+  const returnState = { from: { pathname, search, hash } };
   const { addItem, canModifyCart, mutationLoading, mutationError } = useCart();
   const { toggleWishlist, isWishlisted } = useWishlist();
   const [addAttempted, setAddAttempted] = useState(false);
@@ -65,6 +67,7 @@ function ProductCard({ product }: ProductCardProps) {
         <Link
           className="product-card__image-wrap"
           to={`/product/${product.id}`}
+          state={returnState}
           aria-label={`View ${product.title}`}
         >
           <ProductImage
@@ -98,7 +101,9 @@ function ProductCard({ product }: ProductCardProps) {
 
         <Link
           to={`/product/${product.id}`}
+          state={returnState}
           className="product-card__title-link"
+          title={product.title}
         >
           <h3>{product.title}</h3>
         </Link>
@@ -143,6 +148,7 @@ function ProductCard({ product }: ProductCardProps) {
           ) : (
             <Link
               to={`/product/${product.id}`}
+              state={returnState}
               className="product-card__cta"
             >
               View item
