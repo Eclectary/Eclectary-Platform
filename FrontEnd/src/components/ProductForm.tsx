@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import ProductImage from "./ProductImage";
+import ProductIntentionFields from "./ProductIntentionFields";
 import { parseApiError } from "../services/apiErrors";
 import { getCategories } from "../services/categoryApi";
 import type { ProductMutationInput } from "../services/productApi";
@@ -25,7 +26,12 @@ function ProductForm({ initialProduct, onSubmit, submitLabel }: ProductFormProps
   const [price, setPrice] = useState(initialProduct ? String(initialProduct.price) : "");
   const [categoryId, setCategoryId] = useState(initialProduct?.category_id ? String(initialProduct.category_id) : "");
   const [subcategory, setSubcategory] = useState(initialProduct?.subcategory ?? "");
-  const [images, setImages] = useState<File[]>([]);
+
+  const [productIntentions, setProductIntentions] = useState<string[]>(
+      () => [...(initialProduct?.intentions ?? [])]
+    );
+
+const [images, setImages] = useState<File[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [categoriesError, setCategoriesError] = useState<string | null>(null);
@@ -100,6 +106,7 @@ function ProductForm({ initialProduct, onSubmit, submitLabel }: ProductFormProps
         price: price.trim(),
         category_id: numericCategoryId,
         subcategory: subcategory.trim(),
+        intentions: productIntentions,
         images,
       });
     } catch (error) {
@@ -178,6 +185,11 @@ function ProductForm({ initialProduct, onSubmit, submitLabel }: ProductFormProps
           <input value={subcategory} onChange={(event) => setSubcategory(event.target.value)} />
         )}
       </label>
+      
+      <ProductIntentionFields
+        value={productIntentions}
+        onChange={setProductIntentions}
+      />
 
       {initialProduct?.images && initialProduct.images.length > 0 && (
         <section className="product-form__existing-images" aria-label="Existing product images">

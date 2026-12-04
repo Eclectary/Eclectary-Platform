@@ -8,7 +8,7 @@ import SellerCard from '../components/SellerCard';
 import logo from '../assets/images/eclectary logo nb.png';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
-import { intentions } from '../data/intentions';
+import { intentions, intentionKeywords } from '../data/intentions';
 import { getProducts } from '../services/productApi';
 import { getCategories } from '../services/categoryApi';
 import { getPublicSellers } from '../services/sellerApi';
@@ -96,7 +96,11 @@ function Shop() {
   price: true,
 }));
   const collection = searchParams.get('collection') ?? '';
-  const intention = searchParams.get('intention') ?? '';
+  const intentionParam = collection
+  ? `intention-${collection}`
+  : 'intention';
+
+  const intention = searchParams.get(intentionParam) ?? '';
   const category = searchParams.get('category') ?? '';
   const subcategory = searchParams.get('subcategory') ?? '';
   const priceBucket = searchParams.get('price') ?? '';
@@ -134,7 +138,8 @@ function Shop() {
     setFilterParam('search', submittedSearchTerm);
   };
 
-  const selectIntention = (nextIntention: string) => setFilterParam('intention', nextIntention);
+  const selectIntention = (nextIntention: string) =>
+  setFilterParam(intentionParam, nextIntention);
   const selectCategory = (nextCategory: string, nextSubcategory = '') => {
     const nextParams = new URLSearchParams(searchParams);
     if (nextCategory) {
@@ -154,7 +159,7 @@ function Shop() {
 
   const clearDepartmentFilters = () => {
     const nextParams = new URLSearchParams(searchParams);
-    nextParams.delete('intention');
+    nextParams.delete(intentionParam);
     nextParams.delete('category');
     nextParams.delete('subcategory');
     nextParams.delete('price');
@@ -284,9 +289,44 @@ function Shop() {
     const subcategoryProducts = activeSubcategory
       ? categoryProducts.filter((product) => product.subcategory === activeSubcategory)
       : categoryProducts;
-    const intentionProducts = intention
-      ? subcategoryProducts.filter((product) => product.intentions?.includes(intention))
-      : subcategoryProducts;
+    
+
+const intentionProducts = intention
+  ? subcategoryProducts.filter((product) => {
+      const productIntentions = product.intentions ?? [];
+
+      // Only show products explicitly marked as Other.
+      if (intention === 'Other Intentions') {
+        return productIntentions.includes('Other Intentions');
+      }
+
+      const normalize = (value: string) =>
+        ` ${value
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, ' ')
+          .trim()} `;
+
+      const keywords = [
+        intention,
+        ...(intentionKeywords[intention] ?? []),
+      ];
+
+      const productTerms = [
+        ...productIntentions,
+        product.tag ?? '',
+      ].filter((value): value is string =>
+        typeof value === 'string'
+      );
+
+      return productTerms.some((term) =>
+        keywords.some((keyword) =>
+          normalize(term).includes(normalize(keyword))
+        )
+      );
+    })
+  : subcategoryProducts;
+
+
     const priceProducts = activePriceBucket
       ? intentionProducts.filter((product) => (
         product.price >= activePriceBucket.min
@@ -295,18 +335,20 @@ function Shop() {
       : intentionProducts;
 
     const searchedProducts = normalized
-      ? priceProducts.filter((product) => {
-        const haystack = [
-          product.title,
-          product.description,
-          product.creator,
-          product.category_name,
-          product.subcategory,
-          product.tag,
-        ].join(' ').toLowerCase();
-        return haystack.includes(normalized);
-      })
-      : priceProducts;
+  ? priceProducts.filter((product) => {
+      const haystack = [
+        product.title,
+        product.description,
+        product.creator,
+        product.category_name,
+        product.subcategory,
+        product.tag,
+        ...(product.intentions ?? []),
+      ].join(' ').toLowerCase();
+
+      return haystack.includes(normalized);
+    })
+  : priceProducts;
 
     const sortedProducts = [...searchedProducts];
 

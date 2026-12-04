@@ -67,6 +67,7 @@ module Api
             :price,
             :category_id,
             :subcategory,
+            intentions: [],
             images: []
           )
         end

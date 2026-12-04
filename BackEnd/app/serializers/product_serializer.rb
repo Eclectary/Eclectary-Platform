@@ -23,6 +23,7 @@ class ProductSerializer
       category_id: @product.category_id,
       category_name: @product.category.name,
       subcategory: @product.subcategory,
+      intentions: @product.intentions,
       created_at: @product.created_at,
       updated_at: @product.updated_at
     }

@@ -17,6 +17,7 @@ export interface ProductMutationInput {
   price: string;
   category_id: number;
   subcategory?: string;
+  intentions?: string[];
   images?: File[];
 }
 
@@ -41,7 +42,8 @@ function productRequestBody(input: ProductMutationInput): FormData | { product: 
     price: input.price,
     category_id: input.category_id,
     subcategory: input.subcategory,
-  };
+    intentions: input.intentions ?? [],
+};
 
   if (images.length === 0) {
     return { product: attributes };
@@ -53,9 +55,16 @@ function productRequestBody(input: ProductMutationInput): FormData | { product: 
   body.append("product[price]", attributes.price);
   body.append("product[category_id]", String(attributes.category_id));
   body.append("product[subcategory]", attributes.subcategory ?? "");
-  images.forEach((image) => body.append("product[images][]", image));
+  attributes.intentions.forEach((intention) => {
+    body.append("product[intentions][]", intention);
+  });
+
+  images.forEach((image) => {
+    body.append("product[images][]", image);
+  });
+
   return body;
-}
+  }
 
 export async function getProducts(): Promise<Product[]> {
   const response = await api.get<ProductsResponse>("/products");

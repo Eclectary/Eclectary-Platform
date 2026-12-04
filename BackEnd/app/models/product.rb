@@ -1,6 +1,6 @@
 class Product < ApplicationRecord
   APPROVAL_STATUSES = %w[pending approved rejected].freeze
-  MATERIAL_REVIEW_ATTRIBUTES = %w[title description price category_id subcategory].freeze
+  MATERIAL_REVIEW_ATTRIBUTES = %w[title description price category_id subcategory intentions].freeze
   SUPPORTED_IMAGE_CONTENT_TYPES = %w[image/jpeg image/png image/webp].freeze
   MAX_IMAGE_SIZE = 5.megabytes
 
