@@ -17,7 +17,7 @@ function MainLayout() {
       <main className="page-content" role="main">
         <Outlet />
       </main>
-      {location.pathname !== "/" && <Footer />}
+      <Footer />
     </div>
   );
 }

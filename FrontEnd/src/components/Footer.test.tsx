@@ -15,4 +15,13 @@ describe('Footer marketplace navigation', () => {
     render(<MemoryRouter><Footer /></MemoryRouter>);
     expect(screen.getByRole('link', { name })).toHaveAttribute('href', href);
   });
+
+  it('retains accessible social links and displays the current year', () => {
+    render(<MemoryRouter><Footer /></MemoryRouter>);
+    for (const name of ['Instagram', 'Facebook', 'Pinterest', 'TikTok']) {
+      expect(screen.getByRole('link', { name })).toHaveAttribute('href', '#');
+    }
+    expect(screen.getByText('Find What Calls to You!')).toBeInTheDocument();
+    expect(screen.getByText(`© ${new Date().getFullYear()} Eclectary`)).toBeInTheDocument();
+  });
 });
