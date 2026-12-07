@@ -1,14 +1,13 @@
+
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { SlidersHorizontal } from 'lucide-react';
 
 import ProductCard from '../components/ProductCard';
 import DepartmentSidebar from '../components/DepartmentSidebar';
+import StorefrontNav from '../components/StorefrontNav';
 import Searchbar from '../components/Searchbar';
 import SellerCard from '../components/SellerCard';
-import logo from '../assets/images/eclectary logo nb.png';
-import { useCart } from '../context/CartContext';
-import { useAuth } from '../context/AuthContext';
 import { intentions, intentionKeywords } from '../data/intentions';
 import { COLOR_OPTIONS, MATERIAL_OPTIONS, normalizeAttribute } from '../data/productAttributes';
 import { getProducts } from '../services/productApi';
@@ -68,18 +67,17 @@ function useIsDesktop() {
 }
 
 function Shop() {
-  const { totalItems } = useCart();
-  const { user, token, loading } = useAuth();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const urlSearchTerm = searchParams.get('search') ?? '';
   const [searchTerm, setSearchTerm] = useState(urlSearchTerm);
   const [previousUrlSearchTerm, setPreviousUrlSearchTerm] = useState(urlSearchTerm);
+
   if (previousUrlSearchTerm !== urlSearchTerm) {
     setPreviousUrlSearchTerm(urlSearchTerm);
     setSearchTerm(urlSearchTerm);
   }
-  const isLoggedIn = !loading && Boolean(user && token);
+
   const [products, setProducts] = useState<Product[]>([]);
   const [productsLoading, setProductsLoading] = useState(true);
   const [productsError, setProductsError] = useState<string | null>(null);
@@ -99,19 +97,22 @@ function Shop() {
       return false;
     }
   });
+
   const filterToggleRef = useRef<HTMLButtonElement>(null);
   const sidebarRef = useRef<HTMLElement>(null);
   const isDesktop = useIsDesktop();
   const desktopCollapsed = isDesktop && desktopFiltersCollapsed;
+
   const [openFilterSections, setOpenFilterSections] = useState(() => ({
-  categories: false,
-  intentions: false,
-  price: true,
-}));
+    categories: false,
+    intentions: false,
+    price: true,
+  }));
+
   const collection = searchParams.get('collection') ?? '';
   const intentionParam = collection
-  ? `intention-${collection}`
-  : 'intention';
+    ? `intention-${collection}`
+    : 'intention';
 
   const intention = searchParams.get(intentionParam) ?? '';
   const category = searchParams.get('category') ?? '';
@@ -127,6 +128,7 @@ function Shop() {
   const departmentCategories = collection
     ? categories.filter((item) => item.collection === collection)
     : [];
+
   const selectedCategory = departmentCategories.find((item) => item.id === category);
   const activeCategory = selectedCategory ? category : '';
   const activeSubcategory = selectedCategory?.childSubcategories?.includes(subcategory) ? subcategory : '';
@@ -177,7 +179,8 @@ function Shop() {
   };
 
   const selectIntention = (nextIntention: string) =>
-  setFilterParam(intentionParam, nextIntention);
+    setFilterParam(intentionParam, nextIntention);
+
   const selectCategory = (nextCategory: string, nextSubcategory = '') => {
     const nextParams = new URLSearchParams(searchParams);
     if (nextCategory) {
@@ -192,6 +195,7 @@ function Shop() {
     }
     setSearchParams(nextParams);
   };
+
   const selectPrice = (nextPrice: string) => setFilterParam('price', nextPrice);
   const selectSort = (nextSort: string) => setFilterParam('sort', nextSort);
 
@@ -249,10 +253,12 @@ function Shop() {
         .then((data) => { if (active) setProducts(data); })
         .catch(() => { if (active) setProductsError('Unable to load products.'); })
         .finally(() => { if (active) setProductsLoading(false); });
+
       const sellerRequest = getPublicSellers()
         .then((data) => { if (active) setSellers(data); })
         .catch(() => { if (active) setSellersError('Unable to load makers.'); })
         .finally(() => { if (active) setSellersLoading(false); });
+
       const categoryRequest = getCategories()
         .then((data) => { if (active) setCategories(data); })
         .catch(() => { if (active) setCategoriesError('Unable to load categories.'); })
@@ -314,6 +320,7 @@ function Shop() {
   const collectionProducts = useMemo(() => collection
     ? products.filter((product) => getProductCollection(product, categories) === collection)
     : products, [products, categories, collection]);
+
   const filterOptions = useMemo(() => {
     const uniqueNames = (values: (string | null | undefined)[]) => {
       const names = new Map<string, string>();
@@ -323,6 +330,7 @@ function Shop() {
       });
       return [...names.values()];
     };
+
     return {
       materials: uniqueNames([...MATERIAL_OPTIONS, ...collectionProducts.flatMap((product) => product.materials ?? []), ...materials]),
       colors: uniqueNames([...COLOR_OPTIONS, ...collectionProducts.flatMap((product) => product.colors ?? []), ...colors]),
@@ -333,6 +341,7 @@ function Shop() {
 
   const filteredProducts = useMemo(() => {
     const normalized = searchTerm.trim().toLowerCase();
+
     const categoryProducts = activeCategory
       ? collectionProducts.filter((product) => (
         Boolean(selectedCategory && (
@@ -342,46 +351,45 @@ function Shop() {
         ))
       ))
       : collectionProducts;
+
     const subcategoryProducts = activeSubcategory
       ? categoryProducts.filter((product) => product.subcategory === activeSubcategory)
       : categoryProducts;
-    
 
-const intentionProducts = intention
-  ? subcategoryProducts.filter((product) => {
-      const productIntentions = product.intentions ?? [];
+    const intentionProducts = intention
+      ? subcategoryProducts.filter((product) => {
+          const productIntentions = product.intentions ?? [];
 
-      // Only show products explicitly marked as Other.
-      if (intention === 'Other Intentions') {
-        return productIntentions.includes('Other Intentions');
-      }
+          // Only show products explicitly marked as Other.
+          if (intention === 'Other Intentions') {
+            return productIntentions.includes('Other Intentions');
+          }
 
-      const normalize = (value: string) =>
-        ` ${value
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, ' ')
-          .trim()} `;
+          const normalize = (value: string) =>
+            ` ${value
+              .toLowerCase()
+              .replace(/[^a-z0-9]+/g, ' ')
+              .trim()} `;
 
-      const keywords = [
-        intention,
-        ...(intentionKeywords[intention] ?? []),
-      ];
+          const keywords = [
+            intention,
+            ...(intentionKeywords[intention] ?? []),
+          ];
 
-      const productTerms = [
-        ...productIntentions,
-        product.tag ?? '',
-      ].filter((value): value is string =>
-        typeof value === 'string'
-      );
+          const productTerms = [
+            ...productIntentions,
+            product.tag ?? '',
+          ].filter((value): value is string =>
+            typeof value === 'string'
+          );
 
-      return productTerms.some((term) =>
-        keywords.some((keyword) =>
-          normalize(term).includes(normalize(keyword))
-        )
-      );
-    })
-  : subcategoryProducts;
-
+          return productTerms.some((term) =>
+            keywords.some((keyword) =>
+              normalize(term).includes(normalize(keyword))
+            )
+          );
+        })
+      : subcategoryProducts;
 
     const priceProducts = activePriceBucket
       ? intentionProducts.filter((product) => (
@@ -393,6 +401,7 @@ const intentionProducts = intention
     const additionalFilteredProducts = collectionName ? priceProducts.filter((product) => {
       const matchesName = (values: string[] | undefined, selected: string[]) =>
         selected.length === 0 || (values ?? []).some((value) => selected.some((item) => normalizeAttribute(value) === normalizeAttribute(item)));
+
       return (collection === 'digital-creations' || matchesName(product.materials, materials))
         && matchesName(product.colors, colors)
         && (!country || product.seller_country?.trim().toLowerCase() === country.trim().toLowerCase())
@@ -401,20 +410,20 @@ const intentionProducts = intention
     }) : priceProducts;
 
     const searchedProducts = normalized
-  ? additionalFilteredProducts.filter((product) => {
-      const haystack = [
-        product.title,
-        product.description,
-        product.creator,
-        product.category_name,
-        product.subcategory,
-        product.tag,
-        ...(product.intentions ?? []),
-      ].join(' ').toLowerCase();
+      ? additionalFilteredProducts.filter((product) => {
+          const haystack = [
+            product.title,
+            product.description,
+            product.creator,
+            product.category_name,
+            product.subcategory,
+            product.tag,
+            ...(product.intentions ?? []),
+          ].join(' ').toLowerCase();
 
-      return haystack.includes(normalized);
-    })
-  : additionalFilteredProducts;
+          return haystack.includes(normalized);
+        })
+      : additionalFilteredProducts;
 
     const sortedProducts = [...searchedProducts];
 
@@ -455,87 +464,14 @@ const intentionProducts = intention
     });
   }, [collection, searchTerm, sellers]);
 
-  
   return (
     <div className="shop-page">
       {collectionName && (
-        <section
-          className="shop-collection-nav"
-          aria-label={`${collectionName} collection navigation`}
+        <StorefrontNav
+          searchTerm={searchTerm}
+          onSearchChange={changeSearchTerm}
+          onSearchSubmit={submitSearch}
         >
-          <div
-            className="shop-collection-nav__bottom"
-            aria-label={`${collectionName} quick navigation`}
-          >
-            <Link
-              className="shop-collection-nav__brand"
-              to="/"
-              aria-label="Eclectary home"
-            >
-              <img src={logo} alt="Eclectary" />
-            </Link>
-
-            
-              <form
-                className="shop-collection-nav__search"
-                role="search"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  submitSearch(searchTerm);
-                }}
-              >
-                <span className="shop-collection-nav__search-icon" aria-hidden="true">
-                  ⌕
-                </span>
-                <input
-                  type="search"
-                  value={searchTerm}
-                  onChange={(event) => changeSearchTerm(event.target.value)}
-                  placeholder="Search handmade, digital & more..."
-                  aria-label="Search creations, creators, ideas"
-                />
-                <button type="submit">Search</button>
-              </form>
-
-
-            <div className="shop-collection-nav__actions">
-              {isLoggedIn && (
-                <Link
-                  to="/favorites"
-                  className="shop-collection-nav__action shop-collection-nav__favorites"
-                  title="Favorites"
-                  aria-label="Favorites"
-                >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M20.8 8.8c0 5.5-8.8 10.2-8.8 10.2S3.2 14.3 3.2 8.8A5.2 5.2 0 0 1 12 5.4a5.2 5.2 0 0 1 8.8 3.4Z" />
-                  </svg>
-                </Link>
-              )}
-
-              <Link
-                to="/cart"
-                className="shop-collection-nav__action shop-collection-nav__cart"
-                title={totalItems > 0 ? `Cart (${totalItems})` : 'Cart'}
-                aria-label={totalItems > 0 ? `Cart (${totalItems})` : 'Cart'}
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M3 4h2l2.4 11.5a2 2 0 0 0 2 1.5h7.8a2 2 0 0 0 2-1.6L21 8H6" />
-                  <circle cx="10" cy="20" r="1" />
-                  <circle cx="18" cy="20" r="1" />
-                </svg>
-              </Link>
-
-              <Link
-                to={isLoggedIn ? '/account/profile' : '/account/login'}
-                className="shop-collection-nav__action"
-                title={isLoggedIn ? 'Account' : 'Login'}
-                aria-label={isLoggedIn ? 'Account' : 'Login'}
-              >
-                {isLoggedIn ? 'Account' : 'Login'}
-              </Link>
-            </div>
-          </div>
-
           <nav
             className="shop-department-links"
             aria-label={`${collectionName} navigation`}
@@ -616,7 +552,7 @@ const intentionProducts = intention
               ))}
             </div>
           </nav>
-        </section>
+        </StorefrontNav>
       )}
 
       <header className={`shop-hero${collectionName ? ' shop-hero--collection' : ''}`}>
@@ -661,12 +597,16 @@ const intentionProducts = intention
           >
             <div className="shop-sidebar__content">
               {categoriesLoading && <p className="shop-data-state" role="status">Loading categories...</p>}
+
               {!categoriesLoading && categoriesError && (
                 <div className="shop-data-state" role="alert">
                   <p>{categoriesError}</p>
-                  <button type="button" className="shop-clear-search" onClick={() => void retryCategories()}>Retry loading categories</button>
+                  <button type="button" className="shop-clear-search" onClick={() => void retryCategories()}>
+                    Retry loading categories
+                  </button>
                 </div>
               )}
+
               <DepartmentSidebar
                 key={collection}
                 department={collection as 'purely-handmade' | 'digital-creations' | 'custom-printing'}
@@ -696,21 +636,35 @@ const intentionProducts = intention
               />
             </div>
           </aside>
+
           {isFiltersOpen && !isDesktop && (
-            <button type="button" className="shop-sidebar-backdrop" aria-label="Close department navigation" onClick={() => { setIsFiltersOpen(false); filterToggleRef.current?.focus(); }} />
+            <button
+              type="button"
+              className="shop-sidebar-backdrop"
+              aria-label="Close department navigation"
+              onClick={() => {
+                setIsFiltersOpen(false);
+                filterToggleRef.current?.focus();
+              }}
+            />
           )}
 
           <div className="shop-main">
             <div className="shop-toolbar">
               {isDesktop && (
-                <button type="button" className="shop-toolbar__filters"
+                <button
+                  type="button"
+                  className="shop-toolbar__filters"
                   aria-label={desktopCollapsed ? 'Expand filters' : 'Collapse filters'}
-                  aria-expanded={!desktopCollapsed} aria-controls="shop-filters"
-                  onClick={() => setDesktopSidebarCollapsed(!desktopCollapsed)}>
+                  aria-expanded={!desktopCollapsed}
+                  aria-controls="shop-filters"
+                  onClick={() => setDesktopSidebarCollapsed(!desktopCollapsed)}
+                >
                   <SlidersHorizontal size={18} aria-hidden="true" />
                   Filters
                 </button>
               )}
+
               {!productsLoading && !productsError && (searchTerm || intention || category || priceBucket || (collection !== 'digital-creations' && materials.length > 0) || colors.length > 0 || country || personalizable || madeToOrder) ? (
                 <p className="shop-results-summary">
                   {filteredProducts.length} result{filteredProducts.length === 1 ? '' : 's'}
@@ -739,7 +693,9 @@ const intentionProducts = intention
             ) : productsError ? (
               <div className="shop-data-state" role="alert">
                 <p>{productsError}</p>
-                <button type="button" className="shop-clear-search" onClick={() => void retryProducts()}>Retry loading products</button>
+                <button type="button" className="shop-clear-search" onClick={() => void retryProducts()}>
+                  Retry loading products
+                </button>
               </div>
             ) : filteredProducts.length > 0 ? (
               <section className="shop-grid" aria-label="Shop products">
@@ -765,6 +721,7 @@ const intentionProducts = intention
               <p className="eyebrow">Shop by intention</p>
               <h2 id="shop-intentions-heading">Find what calls to you.</h2>
             </div>
+
             <div className="shop-intentions__list" role="group" aria-label="Filter products by intention">
               <button
                 type="button"
@@ -774,6 +731,7 @@ const intentionProducts = intention
               >
                 All intentions
               </button>
+
               {intentions.map((availableIntention) => (
                 <button
                   key={availableIntention}
@@ -818,7 +776,9 @@ const intentionProducts = intention
           ) : productsError ? (
             <div className="shop-data-state" role="alert">
               <p>{productsError}</p>
-              <button type="button" className="shop-clear-search" onClick={() => void retryProducts()}>Retry loading products</button>
+              <button type="button" className="shop-clear-search" onClick={() => void retryProducts()}>
+                Retry loading products
+              </button>
             </div>
           ) : filteredProducts.length > 0 ? (
             <section className="shop-grid" aria-label="Shop products">
@@ -830,7 +790,11 @@ const intentionProducts = intention
             <div className="shop-empty-state" aria-live="polite">
               <h2>No products match your search.</h2>
               <p>Try another keyword like “ceramics,” “journal,” or “moss.”</p>
-              <button type="button" className="shop-clear-search" onClick={() => changeSearchTerm('')}>
+              <button
+                type="button"
+                className="shop-clear-search"
+                onClick={() => changeSearchTerm('')}
+              >
                 Clear search
               </button>
             </div>
@@ -852,7 +816,9 @@ const intentionProducts = intention
           ) : sellersError ? (
             <div className="shop-data-state" role="alert">
               <p>{sellersError}</p>
-              <button type="button" className="shop-clear-search" onClick={() => void retrySellers()}>Retry loading makers</button>
+              <button type="button" className="shop-clear-search" onClick={() => void retrySellers()}>
+                Retry loading makers
+              </button>
             </div>
           ) : filteredSellers.length > 0 ? (
             <div className="shop-sellers-grid">
