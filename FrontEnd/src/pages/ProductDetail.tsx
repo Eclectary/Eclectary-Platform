@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { isAxiosError } from 'axios';
@@ -19,8 +18,17 @@ import {
 import type { Product, Seller } from '../types';
 import '../styles/product-detail.css';
 
+type ProductExtras = Product & {
+  short_description?: string | null;
+  faqs?: Array<{
+    question: string;
+    answer: string;
+  }>;
+};
+
 function getOrigin(state: unknown): string | undefined {
   if (!state || typeof state !== 'object') return undefined;
+
   const from = Reflect.get(state, 'from');
   if (!from || typeof from !== 'object') return undefined;
 
@@ -38,18 +46,20 @@ function getOrigin(state: unknown): string | undefined {
     typeof hash !== 'string' ||
     (hash !== '' && !hash.startsWith('#')) ||
     /[\u0000-\u001f\u007f]/.test(search + hash)
-  ) return undefined;
+  ) {
+    return undefined;
+  }
 
   return `${pathname}${search}${hash}`;
 }
 
 function isDepartment(
-  collection: unknown
-): collection is NonNullable<Product['collection']> {
+  value: unknown
+): value is NonNullable<Product['collection']> {
   return (
-    collection === 'purely-handmade' ||
-    collection === 'digital-creations' ||
-    collection === 'custom-printing'
+    value === 'purely-handmade' ||
+    value === 'digital-creations' ||
+    value === 'custom-printing'
   );
 }
 
@@ -63,32 +73,56 @@ function isVisibleProduct(product: Product): boolean {
   );
 }
 
-function sameSeller(item: Product, current: Product): boolean {
-  if (item.seller_id != null && current.seller_id != null) {
-    return String(item.seller_id) === String(current.seller_id);
+function sameSeller(a: Product, b: Product): boolean {
+  if (a.seller_id != null && b.seller_id != null) {
+    return String(a.seller_id) === String(b.seller_id);
   }
 
   return Boolean(
-    item.creator &&
-    current.creator &&
-    item.creator.trim().toLowerCase() ===
-      current.creator.trim().toLowerCase()
+    a.creator &&
+    b.creator &&
+    a.creator.trim().toLowerCase() ===
+      b.creator.trim().toLowerCase()
   );
 }
 
-function collectionLabel(
-  collection: Product['collection']
-): string | undefined {
-  if (collection === 'purely-handmade') return 'Purely Handmade';
-  if (collection === 'digital-creations') return 'Digital Creations';
-  if (collection === 'custom-printing') return 'Custom Printing';
-  return undefined;
+function getShortDescription(product: ProductExtras): string {
+  const custom = product.short_description?.trim();
+
+  if (custom) return custom;
+
+  const full = product.description?.replace(/\s+/g, ' ').trim();
+  if (!full) return '';
+
+  const limit = 160;
+
+  if (full.length <= limit) return full;
+
+  const sentenceEnd = full.search(/[.!?](?:\s|$)/);
+
+  if (sentenceEnd >= 35 && sentenceEnd < limit) {
+    return full.slice(0, sentenceEnd + 1);
+  }
+
+  const cut = full.lastIndexOf(' ', limit);
+
+  return `${full.slice(0, cut > 80 ? cut : limit).trimEnd()}…`;
 }
 
-// Future API field. FAQs remain hidden without real seller data.
-type ProductWithFaqs = Product & {
-  faqs?: Array<{ question: string; answer: string }>;
-};
+function departmentLabel(
+  collection: Product['collection']
+): string | null {
+  switch (collection) {
+    case 'purely-handmade':
+      return 'Purely Handmade';
+    case 'digital-creations':
+      return 'Digital Creations';
+    case 'custom-printing':
+      return 'Custom Printing';
+    default:
+      return null;
+  }
+}
 
 function ProductDetail() {
   const { id } = useParams();
@@ -107,12 +141,13 @@ function ProductDetailLoader({
   productId?: string;
 }) {
   const origin = getOrigin(useLocation().state);
+
   const [product, setProduct] = useState<Product | null>(null);
   const [department, setDepartment] =
     useState<Product['collection']>();
+  const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [relatedError, setRelatedError] = useState(false);
 
   useEffect(() => {
@@ -129,11 +164,7 @@ function ProductDetailLoader({
           ? data.collection
           : getProductCollection(data, categoryMetadata);
 
-        if (
-          !origin &&
-          !collection &&
-          data.category_id !== undefined
-        ) {
+        if (!collection && data.category_id !== undefined) {
           try {
             collection = getProductCollection(
               data,
@@ -141,15 +172,15 @@ function ProductDetailLoader({
             );
           } catch (cause) {
             console.warn(
-              'Unable to determine the product department.',
+              'Unable to determine product department.',
               cause
             );
           }
         }
 
         if (active) {
-          setDepartment(collection);
           setProduct(data);
+          setDepartment(collection);
         }
       })
       .catch((cause: unknown) => {
@@ -187,7 +218,7 @@ function ProductDetailLoader({
         : '/shop'
     );
 
-  if (productId && loading) {
+  if (loading) {
     return (
       <section
         className="product-detail product-detail--empty"
@@ -201,9 +232,10 @@ function ProductDetailLoader({
   if (error) {
     return (
       <section className="product-detail product-detail--empty">
-        <p role="alert">Unable to load this product.</p>
+        <h1>Unable to load this product.</h1>
+
         <Link className="product-detail__back-link" to={backTo}>
-          Return to the shop
+          Return to shop
         </Link>
       </section>
     );
@@ -211,16 +243,11 @@ function ProductDetailLoader({
 
   if (!product) {
     return (
-      <section
-        className="product-detail product-detail--empty"
-        aria-live="polite"
-      >
-        <p className="product-detail__eyebrow">
-          Product not found
-        </p>
+      <section className="product-detail product-detail--empty">
         <h1>That item is no longer available.</h1>
+
         <Link className="product-detail__back-link" to={backTo}>
-          Return to the shop
+          Return to shop
         </Link>
       </section>
     );
@@ -229,6 +256,7 @@ function ProductDetailLoader({
   return (
     <ProductDetailContent
       product={product}
+      department={department}
       allProducts={allProducts}
       relatedError={relatedError}
       backTo={backTo}
@@ -238,11 +266,13 @@ function ProductDetailLoader({
 
 function ProductDetailContent({
   product,
+  department,
   allProducts,
   relatedError,
   backTo,
 }: {
   product: Product;
+  department?: Product['collection'];
   allProducts: Product[];
   relatedError: boolean;
   backTo: string;
@@ -255,22 +285,20 @@ function ProductDetailContent({
     mutationError,
   } = useCart();
 
-  const { toggleWishlist, isWishlisted } = useWishlist();
+  const {
+    toggleWishlist,
+    isWishlisted,
+  } = useWishlist();
 
   const [publicSeller, setPublicSeller] =
     useState<Seller | null>(null);
-  const [sellerError, setSellerError] = useState(false);
 
-  const seller =
-    product.seller_id !== undefined
-      ? publicSeller
-      : getSellers().find(
-          (item) => item.name === product.creator
-        );
+  const [sellerError, setSellerError] = useState(false);
 
   const [selectedImage, setSelectedImage] = useState(
     product.image ?? ''
   );
+
   const [quantity, setQuantity] = useState(1);
 
   useEffect(() => {
@@ -291,51 +319,144 @@ function ProductDetailContent({
     };
   }, [product.seller_id]);
 
-  const gallery =
-    product.images && product.images.length > 0
-      ? product.images
-      : product.image
-        ? [product.image]
-        : [];
+  const seller =
+    product.seller_id !== undefined
+      ? publicSeller
+      : getSellers().find(
+          (item) => item.name === product.creator
+        );
 
-  const mainImage = selectedImage || product.image;
-  const rating = product.rating;
+  const gallery = [
+    ...new Set(
+      (product.images ?? []).filter(Boolean)
+    ),
+  ];
+
+  if (gallery.length === 0 && product.image) {
+    gallery.push(product.image);
+  }
+
+  const mainImage = selectedImage || gallery[0] || null;
+
+  const rating =
+    typeof product.rating === 'number' &&
+    Number.isFinite(product.rating) &&
+    product.rating >= 0 &&
+    product.rating <= 5
+      ? product.rating
+      : undefined;
+
   const reviewCount = product.reviewCount;
 
-  const hasReviews =
-    typeof rating === 'number' &&
-    (reviewCount === undefined || reviewCount > 0);
+  const ratingSegments =
+    rating !== undefined
+      ? getStarSegments(rating)
+      : undefined;
 
-  const segments = hasReviews
-    ? getStarSegments(rating)
-    : undefined;
-
-  const starDisplay = segments
-    ? `${'★'.repeat(segments.filled)}${'☆'.repeat(segments.empty)}`
+  const stars = ratingSegments
+    ? `${'★'.repeat(ratingSegments.filled)}${'☆'.repeat(ratingSegments.empty)}`
     : '';
 
-  const reviewLabel =
-    reviewCount === undefined
-      ? 'View rating'
-      : `${reviewCount} ${
-          reviewCount === 1 ? 'review' : 'reviews'
-        }`;
+  const shortDescription = getShortDescription(
+    product as ProductExtras
+  );
+
+  const faqs = (
+    (product as ProductExtras).faqs ?? []
+  ).filter(
+    (faq) =>
+      typeof faq.question === 'string' &&
+      faq.question.trim().length > 0 &&
+      typeof faq.answer === 'string' &&
+      faq.answer.trim().length > 0
+  );
+
+  const isDigital =
+    (department ?? product.collection) === 'digital-creations';
 
   const sellerCountry =
     product.seller_country || seller?.country;
 
-  const isDigital =
-    product.collection === 'digital-creations';
+  const collectionLabel = departmentLabel(
+    department ?? product.collection
+  );
 
-  const isPurchasable = isVisibleProduct(product);
+  /* PURCHASE INFORMATION */
 
-  const faqs = (product as ProductWithFaqs).faqs?.filter(
-    (faq) =>
-      typeof faq.question === 'string' &&
-      faq.question.trim() &&
-      typeof faq.answer === 'string' &&
-      faq.answer.trim()
-  ) ?? [];
+  const purchaseDetails: Array<{
+    label: string;
+    value: string;
+  }> = [];
+
+  if (sellerCountry) {
+    purchaseDetails.push({
+      label: 'Seller location',
+      value: sellerCountry,
+    });
+  }
+
+  if (collectionLabel) {
+    purchaseDetails.push({
+      label: 'Department',
+      value: collectionLabel,
+    });
+  }
+
+  if (product.made_to_order === true) {
+    purchaseDetails.push({
+      label: 'Production',
+      value: 'Made to order',
+    });
+  }
+
+  if (product.personalizable === true) {
+    purchaseDetails.push({
+      label: 'Personalization',
+      value: 'Available',
+    });
+  }
+
+  /* PRODUCT ATTRIBUTES */
+
+  const itemDetails: Array<{
+    label: string;
+    value: string;
+  }> = [];
+
+  if (product.category_name || product.category) {
+    itemDetails.push({
+      label: 'Category',
+      value: product.category_name || product.category || '',
+    });
+  }
+
+  if (product.subcategory) {
+    itemDetails.push({
+      label: 'Subcategory',
+      value: product.subcategory,
+    });
+  }
+
+  if (product.materials?.length) {
+    itemDetails.push({
+      label: 'Materials',
+      value: product.materials.join(', '),
+    });
+  }
+
+  if (product.colors?.length) {
+    itemDetails.push({
+      label: 'Colors',
+      value: product.colors.join(', '),
+    });
+  }
+
+  if (product.intentions?.length) {
+    itemDetails.push({
+      label: 'Intentions',
+      value: product.intentions.join(', '),
+    });
+  }
 
   const otherProducts = allProducts.filter(
     (item) =>
@@ -345,44 +466,36 @@ function ProductDetailContent({
 
   const moreFromSeller = otherProducts
     .filter((item) => sameSeller(item, product))
-    .slice(0, 4);
+    .slice(0, 6);
 
-  const fromOtherSellers = otherProducts.filter(
-    (item) => !sameSeller(item, product)
-  );
-
-  const relatedProducts = [...fromOtherSellers]
+  const relatedProducts = otherProducts
+    .filter((item) => !sameSeller(item, product))
     .sort((a, b) => {
-      const aMatch =
+      const score = (item: Product) =>
         Number(
-          a.category_id !== undefined &&
-          a.category_id === product.category_id
+          item.category_id !== undefined &&
+          item.category_id === product.category_id
         ) +
         Number(
           Boolean(
-            a.category &&
-            a.category === product.category
+            item.category &&
+            item.category === product.category
           )
-        );
-
-      const bMatch =
-        Number(
-          b.category_id !== undefined &&
-          b.category_id === product.category_id
         ) +
         Number(
           Boolean(
-            b.category &&
-            b.category === product.category
+            item.collection &&
+            item.collection === product.collection
           )
         );
 
-      return bMatch - aMatch;
+      return score(b) - score(a);
     })
-    .slice(0, 3);
+    .slice(0, 6);
 
   return (
     <article className="product-detail">
+
       <Link
         className="product-detail__back-link"
         to={backTo}
@@ -390,8 +503,11 @@ function ProductDetailContent({
         ← Back to shop
       </Link>
 
+      {/* TOP: THREE COLUMNS */}
+
       <div className="product-detail__layout">
-        {/* LEFT: PRODUCT GALLERY */}
+
+        {/* LEFT: PRODUCT IMAGES */}
 
         <div
           className="product-detail__gallery"
@@ -406,11 +522,12 @@ function ProductDetailContent({
                   mainImage === image ? 'is-active' : ''
                 }`}
                 onClick={() => setSelectedImage(image)}
-                aria-label={`View product image ${index + 1}`}
+                aria-label={`View image ${index + 1}`}
+                aria-pressed={mainImage === image}
               >
                 <ProductImage
                   image={image}
-                  alt={`${product.title} view ${index + 1}`}
+                  alt={`${product.title}, image ${index + 1}`}
                   className="product-detail__thumb-image"
                   fallbackClassName="product-detail__thumb-placeholder"
                 />
@@ -428,7 +545,7 @@ function ProductDetailContent({
           </div>
         </div>
 
-        {/* MIDDLE: RESTORED PRODUCT DESCRIPTION */}
+        {/* MIDDLE: PRODUCT INFORMATION */}
 
         <div className="product-detail__content">
           {product.tag && (
@@ -439,38 +556,39 @@ function ProductDetailContent({
 
           <h1>{product.title}</h1>
 
-          {hasReviews ? (
-            <div
-              className="product-detail__rating"
-              aria-label={
-                reviewCount === undefined
-                  ? `Rated ${rating.toFixed(1)} out of 5`
-                  : `Rated ${rating.toFixed(1)} out of 5 from ${reviewLabel}`
-              }
-            >
+          {rating !== undefined ? (
+            <div className="product-detail__rating">
               <span
                 className="product-detail__stars"
-                aria-hidden="true"
+                aria-label={`${rating.toFixed(1)} out of 5 stars`}
               >
-                {starDisplay}
+                {stars}
               </span>
-              <span>{rating.toFixed(1)}</span>
+
+              <strong>{rating.toFixed(1)}</strong>
+
               <a
-                className="product-detail__review-link"
                 href="#customer-reviews"
+                className="product-detail__review-link"
               >
-                · {reviewLabel}
+                {reviewCount !== undefined
+                  ? `${reviewCount} ${
+                      reviewCount === 1
+                        ? 'review'
+                        : 'reviews'
+                    }`
+                  : 'See rating'}
               </a>
             </div>
           ) : (
-            <p className="product-detail__rating">
+            <p className="product-detail__no-reviews">
               No reviews yet
             </p>
           )}
 
-          {product.description && (
+          {shortDescription && (
             <p className="product-detail__description">
-              {product.description}
+              {shortDescription}
             </p>
           )}
 
@@ -503,13 +621,13 @@ function ProductDetailContent({
 
             {sellerError && (
               <p role="alert">
-                Unable to load this maker's profile.
+                Maker profile unavailable.
               </p>
             )}
           </div>
         </div>
 
-        {/* RIGHT: PURCHASE AND SHIPPING INFORMATION */}
+        {/* RIGHT: PURCHASE OPTIONS */}
 
         <aside
           className="product-detail__purchase"
@@ -519,6 +637,7 @@ function ProductDetailContent({
             <span className="product-detail__purchase-label">
               Price
             </span>
+
             <strong className="product-detail__purchase-price">
               ${product.price.toFixed(2)}
             </strong>
@@ -526,7 +645,9 @@ function ProductDetailContent({
 
           <div className="product-detail__actions">
             <div className="product-detail__quantity">
-              <span id="quantity-label">Quantity</span>
+              <span id="quantity-label">
+                Quantity
+              </span>
 
               <div
                 className="product-detail__quantity-control"
@@ -535,9 +656,10 @@ function ProductDetailContent({
               >
                 <button
                   type="button"
+                  disabled={quantity <= 1}
                   onClick={() =>
-                    setQuantity((current) =>
-                      Math.max(1, current - 1)
+                    setQuantity((value) =>
+                      Math.max(1, value - 1)
                     )
                   }
                   aria-label="Decrease quantity"
@@ -553,8 +675,8 @@ function ProductDetailContent({
                   type="button"
                   disabled={quantity >= 99}
                   onClick={() =>
-                    setQuantity((current) =>
-                      Math.min(99, current + 1)
+                    setQuantity((value) =>
+                      Math.min(99, value + 1)
                     )
                   }
                   aria-label="Increase quantity"
@@ -580,13 +702,13 @@ function ProductDetailContent({
               disabled={
                 !canModifyCart ||
                 mutationLoading ||
-                !isPurchasable
+                !isVisibleProduct(product)
               }
               onClick={() => addToCart(product, quantity)}
             >
               {mutationLoading
-                ? 'Saving...'
-                : !isPurchasable
+                ? 'Adding...'
+                : !isVisibleProduct(product)
                   ? 'Unavailable'
                   : isInCart(product.id)
                     ? 'Add another'
@@ -603,159 +725,147 @@ function ProductDetailContent({
             )}
           </div>
 
-          <div className="product-detail__purchase-shipping">
-            <h2>
-              {isDigital
-                ? 'Digital delivery'
-                : 'Shipping & Returns'}
-            </h2>
+          {/* ADDITIONAL PURCHASE INFORMATION */}
 
-            {isDigital ? (
-              <p>
-                Digital listing. Download instructions and usage
-                terms have not been provided separately.
-              </p>
-            ) : (
-              <dl className="product-detail__fulfillment-details">
-                {sellerCountry && (
-                  <div>
-                    <dt>Ships from</dt>
-                    <dd>{sellerCountry}</dd>
+          {purchaseDetails.length > 0 && (
+            <div className="product-detail__purchase-information">
+              <dl className="product-detail__purchase-details">
+                {purchaseDetails.map((detail) => (
+                  <div key={detail.label}>
+                    <dt>{detail.label}</dt>
+                    <dd>{detail.value}</dd>
                   </div>
-                )}
-
-                <div>
-                  <dt>Processing time</dt>
-                  <dd>Not provided</dd>
-                </div>
-
-                <div>
-                  <dt>Shipping cost</dt>
-                  <dd>Not listed</dd>
-                </div>
-
-                <div>
-                  <dt>Returns & exchanges</dt>
-                  <dd>Policy not provided</dd>
-                </div>
+                ))}
               </dl>
-            )}
+            </div>
+          )}
+
+          {/* SHIPPING & RETURNS */}
+
+          <div className="product-detail__purchase-shipping">
+            <a
+              href="#shipping-returns"
+              className="product-detail__shipping-link"
+            >
+              {isDigital
+                ? 'Digital Delivery'
+                : 'Shipping & Returns'}
+            </a>
           </div>
+
         </aside>
       </div>
 
-      {/* LOWER PRODUCT DETAILS */}
+      {/* LOWER PRODUCT INFORMATION */}
 
       <div className="product-detail__information">
-        <div
-          className={`product-detail__information-grid ${
-            faqs.length === 0
-              ? 'product-detail__information-grid--single'
-              : ''
-          }`}
+
+        {/* ABOUT THIS ITEM */}
+
+        <section
+          className="product-detail__info-section product-detail__about"
+          aria-labelledby="about-item-heading"
         >
-          <section className="product-detail__info-section product-detail__about">
-            <h2>About this item</h2>
+          <h2 id="about-item-heading">
+            About This Item
+          </h2>
 
-            {product.description ? (
-              <p className="product-detail__full-description">
-                {product.description}
-              </p>
-            ) : (
-              <p className="product-detail__full-description">
-                The seller has not added a description yet.
-              </p>
-            )}
+          {product.description ? (
+            <p className="product-detail__full-description">
+              {product.description}
+            </p>
+          ) : (
+            <p className="product-detail__empty-note">
+              The seller hasn't added a description yet.
+            </p>
+          )}
 
-            <div className="product-detail__highlights">
-              <h3>Item details</h3>
+          {itemDetails.length > 0 && (
+            <dl className="product-detail__details">
+              {itemDetails.map((detail) => (
+                <div key={detail.label}>
+                  <dt>{detail.label}</dt>
+                  <dd>{detail.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </section>
 
-              <dl className="product-detail__details">
-                {collectionLabel(product.collection) && (
+        {/* SHIPPING AND RETURNS */}
+
+        <section
+          id="shipping-returns"
+          className="product-detail__info-section product-detail__shipping"
+          aria-labelledby="shipping-returns-heading"
+        >
+          <h2 id="shipping-returns-heading">
+            {isDigital
+              ? 'Digital Delivery'
+              : 'Shipping & Returns'}
+          </h2>
+
+          {isDigital ? (
+            <p className="product-detail__empty-note">
+              Delivery instructions and file details
+              are not yet available.
+            </p>
+          ) : (
+            <div className="product-detail__shipping-columns">
+
+              <div className="product-detail__shipping-column">
+                <h3>Shipping</h3>
+
+                <dl className="product-detail__fulfillment-details">
                   <div>
-                    <dt>Department</dt>
-                    <dd>
-                      {collectionLabel(product.collection)}
-                    </dd>
+                    <dt>Processing time</dt>
+                    <dd>Not provided</dd>
                   </div>
-                )}
 
-                {(product.category_name || product.category) && (
                   <div>
-                    <dt>Category</dt>
-                    <dd>
-                      {product.category_name ||
-                        product.category}
-                    </dd>
+                    <dt>Shipping cost</dt>
+                    <dd>Not listed</dd>
                   </div>
-                )}
+                </dl>
+              </div>
 
-                {product.subcategory && (
-                  <div>
-                    <dt>Subcategory</dt>
-                    <dd>{product.subcategory}</dd>
-                  </div>
-                )}
+              <div className="product-detail__shipping-column">
+                <h3>Returns & Exchanges</h3>
 
-                {product.tag && (
-                  <div>
-                    <dt>Product type</dt>
-                    <dd>{product.tag}</dd>
-                  </div>
-                )}
+                <p className="product-detail__empty-note">
+                  The seller hasn't provided a return
+                  or exchange policy yet.
+                </p>
+              </div>
 
-                {product.materials &&
-                  product.materials.length > 0 && (
-                    <div>
-                      <dt>Materials</dt>
-                      <dd>{product.materials.join(', ')}</dd>
-                    </div>
-                  )}
+            </div>
+          )}
+        </section>
 
-                {product.colors &&
-                  product.colors.length > 0 && (
-                    <div>
-                      <dt>Colors</dt>
-                      <dd>{product.colors.join(', ')}</dd>
-                    </div>
-                  )}
+        {/* PRODUCT FAQS */}
 
-                {product.intentions &&
-                  product.intentions.length > 0 && (
-                    <div>
-                      <dt>Intentions</dt>
-                      <dd>{product.intentions.join(', ')}</dd>
-                    </div>
-                  )}
-              </dl>
+        {faqs.length > 0 && (
+          <section
+            className="product-detail__info-section product-detail__faqs"
+            aria-labelledby="product-faq-heading"
+          >
+            <h2 id="product-faq-heading">
+              Product FAQs
+            </h2>
+
+            <div className="product-detail__faq-list">
+              {faqs.map((faq, index) => (
+                <details
+                  className="product-detail__faq"
+                  key={`${faq.question}-${index}`}
+                >
+                  <summary>{faq.question}</summary>
+                  <p>{faq.answer}</p>
+                </details>
+              ))}
             </div>
           </section>
-
-          {/* FAQs ONLY WHEN SELLER PROVIDES THEM */}
-
-          {faqs.length > 0 && (
-            <section
-              className="product-detail__info-section product-detail__faqs"
-              aria-labelledby="product-faq-heading"
-            >
-              <h2 id="product-faq-heading">
-                Product FAQs
-              </h2>
-
-              <div className="product-detail__faq-list">
-                {faqs.map((faq, index) => (
-                  <details
-                    key={`${faq.question}-${index}`}
-                    className="product-detail__faq"
-                  >
-                    <summary>{faq.question}</summary>
-                    <p>{faq.answer}</p>
-                  </details>
-                ))}
-              </div>
-            </section>
-          )}
-        </div>
+        )}
 
         {/* CUSTOMER REVIEWS */}
 
@@ -764,14 +874,13 @@ function ProductDetailContent({
           className="product-detail__info-section product-detail__reviews"
           aria-labelledby="customer-reviews-heading"
         >
-          <div className="product-detail__section-header">
-            <h2 id="customer-reviews-heading">
-              Customer reviews
-            </h2>
-          </div>
+          <h2 id="customer-reviews-heading">
+            Customer Reviews
+          </h2>
 
-          {hasReviews ? (
+          {rating !== undefined ? (
             <div className="product-detail__review-summary">
+
               <strong className="product-detail__review-score">
                 {rating.toFixed(1)}
               </strong>
@@ -779,112 +888,131 @@ function ProductDetailContent({
               <div>
                 <span
                   className="product-detail__stars"
-                  aria-hidden="true"
+                  aria-label={`${rating.toFixed(1)} out of 5 stars`}
                 >
-                  {starDisplay}
+                  {stars}
                 </span>
-                <p>
-                  {reviewCount === undefined
-                    ? 'Product rating'
-                    : reviewLabel}
-                </p>
+
+                {reviewCount !== undefined && (
+                  <p>
+                    {reviewCount} customer{' '}
+                    {reviewCount === 1
+                      ? 'review'
+                      : 'reviews'}
+                  </p>
+                )}
               </div>
+
             </div>
           ) : (
-            <div className="product-detail__review-list">
-              <p>No reviews yet.</p>
-            </div>
+            <p className="product-detail__empty-note">
+              No reviews yet.
+            </p>
           )}
 
-          {hasReviews && (
-            <div className="product-detail__review-list">
-              <p>
-                Individual customer reviews are not available
-                here yet.
-              </p>
-            </div>
+          {reviewCount !== undefined && reviewCount > 0 && (
+            <p className="product-detail__review-note">
+              Individual customer reviews will appear
+              here when review data is available.
+            </p>
           )}
         </section>
 
         {/* MEET THE MAKER */}
 
-        {seller && (
+        {(seller || moreFromSeller.length > 0) && (
           <section
             className="product-detail__maker"
             aria-labelledby="meet-maker-heading"
           >
-            <div className="product-detail__maker-avatar">
-              {seller.image ? (
-                <img
-                  className="product-detail__maker-image"
-                  src={seller.image}
-                  alt=""
-                />
-              ) : (
-                <span aria-hidden="true">✦</span>
-              )}
-            </div>
-
-            <div className="product-detail__maker-content">
-              <p className="product-detail__eyebrow">
-                Meet the Maker
-              </p>
-
-              <h2 id="meet-maker-heading">
-                {seller.name}
-              </h2>
-
-              {seller.specialty && (
-                <p>{seller.specialty}</p>
-              )}
-
-              {seller.bio && (
-                <p>{seller.bio}</p>
-              )}
-
-              <Link
-                className="product-detail__shop-link"
-                to={`/seller/${seller.id}`}
-              >
-                Visit shop
-              </Link>
-            </div>
-          </section>
-        )}
-      </div>
-
-      {/* MORE FROM THIS MAKER */}
-
-      {moreFromSeller.length > 0 && (
-        <section
-          className="product-detail__related"
-          aria-labelledby="more-from-maker-heading"
-        >
-          <div className="product-detail__related-header">
-            <h2 id="more-from-maker-heading">
-              More from this Maker
+            <h2 id="meet-maker-heading">
+              Meet the Maker
             </h2>
 
             {seller && (
-              <Link
-                className="product-detail__related-link"
-                to={`/seller/${seller.id}`}
-              >
-                Visit shop
-              </Link>
-            )}
-          </div>
+              <div className="product-detail__maker-profile">
 
-          <div className="product-detail__related-grid product-detail__seller-products">
-            {moreFromSeller.map((item) => (
-              <ProductCard
-                key={item.id}
-                product={item}
-              />
-            ))}
-          </div>
-        </section>
-      )}
+                <div className="product-detail__maker-avatar">
+                  {seller.image ? (
+                    <img
+                      className="product-detail__maker-image"
+                      src={seller.image}
+                      alt=""
+                    />
+                  ) : (
+                    <span aria-hidden="true">✦</span>
+                  )}
+                </div>
+
+                <div className="product-detail__maker-content">
+
+                  <h3 className="product-detail__maker-name">
+                    {seller.name}
+                  </h3>
+
+                  {seller.specialty && (
+                    <p className="product-detail__maker-specialty">
+                      {seller.specialty}
+                    </p>
+                  )}
+
+                  {seller.bio && (
+                    <p>{seller.bio}</p>
+                  )}
+
+                  <Link
+                    className="product-detail__shop-link"
+                    to={`/seller/${seller.id}`}
+                  >
+                    Visit shop
+                  </Link>
+
+                </div>
+              </div>
+            )}
+
+            {/* MORE FROM THIS MAKER */}
+
+            {moreFromSeller.length > 0 && (
+              <div className="product-detail__maker-more">
+
+                <div className="product-detail__related-header">
+                  <h3>More from This Maker</h3>
+                </div>
+
+                <div className="product-detail__maker-products">
+                  {moreFromSeller.map((item) => (
+                    <Link
+                      key={item.id}
+                      className="product-detail__mini-product"
+                      to={`/product/${item.id}`}
+                    >
+                      <div className="product-detail__mini-image-wrap">
+                        <ProductImage
+                          image={item.image}
+                          alt={item.title}
+                          className="product-detail__mini-image"
+                          fallbackClassName="product-detail__mini-placeholder"
+                        />
+                      </div>
+
+                      <div className="product-detail__mini-content">
+                        <h3>{item.title}</h3>
+
+                        <span className="product-detail__mini-price">
+                          ${item.price.toFixed(2)}
+                        </span>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+
+              </div>
+            )}
+          </section>
+        )}
+
+      </div>
 
       {/* YOU MAY ALSO LIKE */}
 
@@ -900,6 +1028,7 @@ function ProductDetailContent({
           aria-labelledby="related-products-heading"
         >
           <div className="product-detail__related-header">
+
             <h2 id="related-products-heading">
               You May Also Like
             </h2>
@@ -910,6 +1039,7 @@ function ProductDetailContent({
             >
               View all
             </Link>
+
           </div>
 
           <div className="product-detail__related-grid">
@@ -922,6 +1052,7 @@ function ProductDetailContent({
           </div>
         </section>
       )}
+
     </article>
   );
 }
