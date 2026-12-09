@@ -1,0 +1,246 @@
+@import './variables.css';
+
+/* ECLECTARY REGISTRATION PAGE */
+
+/* REGISTRATION SURFACE */
+
+.register-page .login-shell {
+  align-items: stretch;
+}
+
+/* REGISTRATION FORM PANEL */
+
+.register-page .login-form-panel {
+  padding-top: 48px;
+  padding-bottom: 48px;
+}
+
+/* REGISTRATION HEADING */
+
+.register-page .login-heading {
+  width: 100%;
+  max-width: 390px;
+}
+
+.register-page .login-mark {
+  margin-bottom: 24px;
+}
+
+.register-page .login-heading h1 {
+  font-size: clamp(2.5rem, 3.5vw, 3rem);
+  font-family: 'Playfair Display', serif;
+  font-weight: 700;
+  line-height: 1.08;
+}
+
+/* REGISTRATION FORM */
+
+.register-page .login-form {
+  gap: 18px;
+  margin-top: 28px;
+}
+
+/* TERMS AND PRIVACY AGREEMENT */
+
+.register-page .register-terms {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  margin: 2px 0 0;
+  padding: 0;
+}
+
+.register-page .register-terms-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  color: #665A60;
+  font-family: 'Inter', sans-serif;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.register-page
+  .register-terms-label
+  input[type="checkbox"] {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.register-page .register-terms-label > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* POLICY TEXT */
+
+.register-page .register-policy-text {
+  color: #58174C;
+  font-weight: 600;
+}
+
+/* TERMS VALIDATION */
+
+.register-page .register-terms .login-error {
+  margin: 0 0 0 24px;
+}
+
+.register-page
+  .register-terms-label
+  input[aria-invalid="true"] {
+  outline: 1px solid #A34747;
+  outline-offset: 2px;
+}
+
+/* EXISTING ACCOUNT LINK */
+
+.register-page .login-signup {
+  width: 100%;
+  margin-top: 26px;
+}
+
+/* RIGHT DECORATIVE PANEL */
+
+.register-page .login-visual {
+  align-self: stretch;
+}
+
+/* RIGHT PANEL TEXT POSITION */
+
+.register-page .login-visual-content {
+  margin-bottom: 100px;
+}
+
+/* UPPER SUBTITLE */
+
+.register-page .login-visual-label {
+  margin-bottom: 20px;
+  line-height: 1.65;
+}
+
+/* BRAND SLOGAN */
+
+.register-page .login-quote {
+  line-height: 1.18;
+}
+
+/* DIAMOND FLOURISH */
+
+.register-page .login-flourish {
+  margin-top: 26px;
+  margin-bottom: 23px;
+}
+
+/* BRAND DESCRIPTION */
+
+.register-page .login-visual-description {
+  line-height: 1.85;
+}
+
+/* MAKER VALUES */
+
+.register-page .login-visual-meta {
+  margin-top: 34px;
+  line-height: 1.6;
+}
+
+/* SMALL DESKTOP / TABLET */
+
+@media (max-width: 1000px) {
+  .register-page .login-form-panel {
+    padding-top: 42px;
+    padding-bottom: 42px;
+  }
+
+  .register-page .login-heading h1 {
+    font-size: clamp(2.3rem, 4.2vw, 3rem);
+  }
+
+  .register-page .login-visual-content {
+    margin-bottom: 100px;
+  }
+}
+
+/* MOBILE */
+
+@media (max-width: 760px) {
+  .register-page .login-form-panel {
+    padding-top: 38px;
+    padding-bottom: 42px;
+  }
+
+  .register-page .login-mark {
+    margin-bottom: 22px;
+  }
+
+  .register-page .login-heading h1 {
+    font-size: clamp(2.25rem, 7vw, 3rem);
+    line-height: 1.12;
+  }
+
+  .register-page .login-form {
+    gap: 18px;
+    margin-top: 26px;
+  }
+
+  .register-page .login-signup {
+    margin-top: 24px;
+  }
+
+  /* Preserve the original mobile spacing. */
+
+  .register-page .login-visual-content {
+    margin-bottom: 10px;
+  }
+
+  .register-page .login-visual-label {
+    margin-bottom: 12px;
+    line-height: 1.6;
+  }
+
+  .register-page .login-quote {
+    line-height: 1.12;
+  }
+
+  .register-page .login-flourish {
+    margin-top: 16px;
+    margin-bottom: 14px;
+  }
+
+  .register-page .login-visual-description {
+    line-height: 1.7;
+  }
+
+  .register-page .login-visual-meta {
+    margin-top: 18px;
+    line-height: 1.5;
+  }
+}
+
+/* SMALL MOBILE */
+
+@media (max-width: 420px) {
+  .register-page .login-form-panel {
+    padding-top: 30px;
+    padding-bottom: 34px;
+  }
+
+  .register-page .login-heading h1 {
+    font-size: 2.2rem;
+  }
+
+  .register-page .login-form {
+    gap: 16px;
+  }
+
+  .register-page .register-terms-label {
+    font-size: 14px;
+  }
+}

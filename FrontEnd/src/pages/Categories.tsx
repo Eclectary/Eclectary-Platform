@@ -1,152 +1,208 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
+import {
+  Link,
+  Navigate,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom';
 
-import CategoryCard from '../components/CategoryCard';
-import Searchbar from '../components/Searchbar';
+import { getCategory } from '../data/categories';
 import { getCategories } from '../services/categoryApi';
-import { getProducts } from '../services/productApi';
-import { getSellersByCategory } from '../services/sellerApi';
-import type { Category } from '../types';
-import type { Product } from '../types';
-import '../styles/categories.css';
 
-function Categories() {
-  const [searchTerm, setSearchTerm] = useState('');
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [categoriesLoading, setCategoriesLoading] = useState(true);
-  const [categoriesError, setCategoriesError] = useState(false);
-  const [productCounts, setProductCounts] = useState<Record<string, number> | null>(null);
-  const [productsError, setProductsError] = useState(false);
+import type { Category as CategoryType } from '../types';
+
+import '../styles/category-detail.css';
+
+const DEPARTMENTS = [
+  'purely-handmade',
+  'digital-creations',
+  'custom-printing',
+];
+
+function Category() {
+  const { id } = useParams();
+  const [searchParams] = useSearchParams();
+
+  const localCategory = id
+    ? getCategory(id)
+    : undefined;
+
+  const [apiCategories, setApiCategories] =
+    useState<CategoryType[]>([]);
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
+
+  const hasLocalDepartment = DEPARTMENTS.includes(
+    localCategory?.collection ?? ''
+  );
+
+  /* LOAD CATEGORY INFORMATION WHEN NEEDED */
 
   useEffect(() => {
+    if (hasLocalDepartment) {
+      return;
+    }
+
     let active = true;
 
     async function loadCategories() {
+      setLoading(true);
+      setError(false);
+
       try {
         const result = await getCategories();
+
         if (active) {
-          setCategories(result);
+          setApiCategories(result);
         }
       } catch {
         if (active) {
-          setCategoriesError(true);
+          setError(true);
         }
       } finally {
         if (active) {
-          setCategoriesLoading(false);
+          setLoading(false);
         }
       }
     }
 
     void loadCategories();
-    return () => { active = false; };
-  }, []);
 
-  useEffect(() => {
-    if (categoriesLoading || categoriesError || categories.length === 0) {
-      return undefined;
+    return () => {
+      active = false;
+    };
+  }, [id, hasLocalDepartment, retryCount]);
+
+  /* FIND THE SELECTED CATEGORY */
+
+  const apiCategory = apiCategories.find(
+    (category) =>
+      category.id === id ||
+      category.slug === id ||
+      (
+        category.apiId !== undefined &&
+        String(category.apiId) === id
+      )
+  );
+
+  const category = hasLocalDepartment
+    ? localCategory
+    : apiCategory ?? localCategory;
+
+  /* REDIRECT TO THE DEPARTMENT STOREFRONT */
+
+  if (
+    category?.collection &&
+    DEPARTMENTS.includes(category.collection)
+  ) {
+    const nextParams = new URLSearchParams(searchParams);
+
+    nextParams.set(
+      'collection',
+      category.collection
+    );
+
+    nextParams.set(
+      'category',
+      category.id
+    );
+
+    const subcategory =
+      nextParams.get('subcategory');
+
+    if (
+      subcategory &&
+      !category.childSubcategories?.includes(subcategory)
+    ) {
+      nextParams.delete('subcategory');
     }
 
-    let active = true;
+    return (
+      <Navigate
+        to={{
+          pathname: '/shop',
+          search: `?${nextParams.toString()}`,
+        }}
+        replace
+      />
+    );
+  }
 
-    async function loadProductCounts() {
-      try {
-        const products = await getProducts();
-        const counts = Object.fromEntries(categories.map((category) => [
-          category.id,
-          products.filter((product: Product) => product.category_id === category.apiId).length,
-        ]));
+  /* LOADING STATE */
 
-        if (active) {
-          setProductCounts(counts);
-        }
-      } catch {
-        if (active) {
-          setProductsError(true);
-        }
-      }
-    }
+  if (loading) {
+    return (
+      <section
+        className="category-detail category-detail--empty"
+        role="status"
+      >
+        <h1>Loading category...</h1>
 
-    void loadProductCounts();
-    return () => { active = false; };
-  }, [categories, categoriesError, categoriesLoading]);
+        <p>
+          Finding the right collection for you.
+        </p>
+      </section>
+    );
+  }
 
-  const filteredCategories = useMemo(() => {
-    const normalized = searchTerm.trim().toLowerCase();
+  /* ERROR STATE */
 
-    if (!normalized) {
-      return categories;
-    }
+  if (error) {
+    return (
+      <section
+        className="category-detail category-detail--empty"
+        role="alert"
+      >
+        <h1>
+          Unable to load category information.
+        </h1>
 
-    return categories.filter((category) => {
-      const categoryNameMatch = category.name.toLowerCase().includes(normalized);
-      const childCategoryMatch = category.childSubcategories?.some((child) =>
-        child.toLowerCase().includes(normalized),
-      );
+        <p>Please try again in a moment.</p>
 
-      return categoryNameMatch || Boolean(childCategoryMatch);
-    });
-  }, [categories, searchTerm]);
+        <button
+          type="button"
+          className="shop-clear-search"
+          onClick={() =>
+            setRetryCount((count) => count + 1)
+          }
+        >
+          Try again
+        </button>
+
+        <Link
+          className="category-detail__back-link"
+          to="/categories"
+        >
+          Back to all categories
+        </Link>
+      </section>
+    );
+  }
+
+  /* UNAVAILABLE CATEGORY */
 
   return (
-    <div className="categories-page">
-      <header className="categories-hero">
-        <div>
-          <p className="eyebrow">Discover Eclectary</p>
-          <h1>Browse every category.</h1>
-          <p className="categories-hero__copy">
-            Explore products, curated collections, and the independent shops behind them.
-          </p>
-        </div>
+    <section
+      className="category-detail category-detail--empty"
+      aria-live="polite"
+    >
+      <h1>That category is unavailable.</h1>
 
-        <div className="categories-summary">
-          <span>{categories.length} categories</span>
-          <span>New makers joining weekly</span>
-        </div>
-      </header>
+      <p>
+        Explore our other categories to find
+        something that calls to you.
+      </p>
 
-      <Searchbar
-        value={searchTerm}
-        onChange={setSearchTerm}
-        onSubmit={setSearchTerm}
-        placeholder="Search categories like crystals, planners, or divination"
-        className="categories-search"
-      />
-
-      {categoriesLoading ? (
-        <p role="status">Loading categories...</p>
-      ) : categoriesError ? (
-        <p role="alert">Unable to load categories.</p>
-      ) : filteredCategories.length > 0 ? (
-        <section className="categories-grid" aria-label="All categories">
-          {filteredCategories.map((category) => {
-            const productCount = productCounts?.[category.id];
-            const sellerCount = getSellersByCategory(category.id).length;
-
-            return (
-              <div key={category.id} className="categories-grid__item">
-                <CategoryCard category={category} />
-                <p className="categories-grid__meta">
-                  {productsError ? 'Unable to load item counts' : productCount === undefined ? 'Loading items...' : `${productCount} item${productCount === 1 ? '' : 's'}`} · {sellerCount} shop{sellerCount === 1 ? '' : 's'}
-                </p>
-              </div>
-            );
-          })}
-        </section>
-      ) : categories.length === 0 ? (
-        <div className="categories-empty-state" aria-live="polite">
-          <h2>No categories available yet.</h2>
-        </div>
-      ) : (
-        <div className="categories-empty-state" aria-live="polite">
-          <h2>No categories match your search.</h2>
-          <p>Try another keyword like "crystals," "planners," or "divination."</p>
-          <button type="button" className="categories-clear-search" onClick={() => setSearchTerm('')}>
-            Clear search
-          </button>
-        </div>
-      )}
-    </div>
+      <Link
+        className="category-detail__back-link"
+        to="/categories"
+      >
+        Browse all categories
+      </Link>
+    </section>
   );
 }
 
-export default Categories;
+export default Category;

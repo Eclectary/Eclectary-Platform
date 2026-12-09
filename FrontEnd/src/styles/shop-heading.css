@@ -1,0 +1,142 @@
+/* =========================================
+   ECLECTARY STOREFRONT HEADING
+   ========================================= */
+
+/* HEADING CONTAINER */
+
+.shop-page .shop-storefront-heading {
+  box-sizing: border-box;
+
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+
+  width: 100%;
+
+  margin: 0 0 32px;
+  padding: 28px 0 4px 100px;
+
+  text-align: left;
+}
+
+/* STOREFRONT TITLE */
+
+.shop-page .shop-storefront-heading__title {
+  max-width: 100%;
+
+  margin: 0;
+
+  color: #58174C;
+
+  font-family: 'Playfair Display', serif;
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.2;
+
+  overflow-wrap: anywhere;
+}
+
+/* SIGNATURE DIAMOND DIVIDER */
+
+.shop-storefront-heading__flourish {
+  display: flex;
+  align-items: center;
+
+  gap: 10px;
+
+  width: 176px;
+  height: 10px;
+
+  margin: 15px 0 16px;
+}
+
+.shop-storefront-heading__flourish span {
+  display: block;
+  flex: 1;
+
+  height: 1px;
+
+  background: #58174C;
+}
+
+.shop-storefront-heading__flourish i {
+  display: block;
+  flex-shrink: 0;
+
+  width: 8px;
+  height: 8px;
+
+  background: #58174C;
+
+  transform: rotate(45deg);
+}
+
+/* STOREFRONT DESCRIPTION */
+
+.shop-page .shop-storefront-heading__description {
+  max-width: 850px;
+
+  margin: 0;
+
+  color: #766771;
+
+  font-family: 'Inter', sans-serif;
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+/* TABLET */
+
+@media (max-width: 1000px) {
+  .shop-page .shop-storefront-heading {
+    margin-bottom: 28px;
+    padding: 24px 0 4px;
+  }
+
+  .shop-page .shop-storefront-heading__title {
+    font-size: 36px;
+  }
+
+  .shop-page .shop-storefront-heading__description {
+    font-size: 16px;
+  }
+}
+
+/* MOBILE */
+
+@media (max-width: 600px) {
+  .shop-page .shop-storefront-heading {
+    margin-bottom: 24px;
+    padding: 24px 0 0;
+  }
+
+  .shop-page .shop-storefront-heading__title {
+    font-size: 30px;
+    line-height: 1.25;
+  }
+
+  .shop-storefront-heading__flourish {
+    width: 150px;
+
+    margin: 13px 0 14px;
+  }
+
+  .shop-page .shop-storefront-heading__description {
+    font-size: 15px;
+    line-height: 1.6;
+  }
+}
+
+/* SMALL MOBILE */
+
+@media (max-width: 360px) {
+  .shop-page .shop-storefront-heading__title {
+    font-size: 27px;
+  }
+
+  .shop-storefront-heading__flourish {
+    width: 140px;
+  }
+}

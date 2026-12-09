@@ -1,12 +1,10 @@
-
 import { Link, useLocation } from 'react-router-dom';
-import { useState } from 'react';
 
-import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 import StarRating from './StarRating';
 import ProductImage from './ProductImage';
 import type { Product } from '../types/product';
+
 import '../styles/product-card.css';
 
 interface ProductCardProps {
@@ -28,38 +26,23 @@ function SellerIcon() {
   );
 }
 
-function CartIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="18"
-      height="18"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <circle cx="9" cy="21" r="1" />
-      <circle cx="20" cy="21" r="1" />
-      <path d="M1 2h3l2.5 13h13l2.5-10H5" />
-    </svg>
-  );
-}
-
 function ProductCard({ product }: ProductCardProps) {
   const { pathname, search, hash } = useLocation();
-  const returnState = { from: { pathname, search, hash } };
-  const { addItem, canModifyCart, mutationLoading, mutationError } = useCart();
-  const { toggleWishlist, isWishlisted } = useWishlist();
-  const [addAttempted, setAddAttempted] = useState(false);
+
+  const returnState = {
+    from: {
+      pathname,
+      search,
+      hash,
+    },
+  };
+
+  const {
+    toggleWishlist,
+    isWishlisted,
+  } = useWishlist();
 
   const isSaved = isWishlisted(product.id);
-  const isPurchasable = product.active && (
-    product.approval_status === undefined ||
-    product.approval_status === 'approved'
-  );
 
   return (
     <article className="product-card">
@@ -81,14 +64,21 @@ function ProductCard({ product }: ProductCardProps) {
 
         <button
           type="button"
-          className={`product-card__wishlist ${isSaved ? 'is-active' : ''}`}
+          className={`product-card__wishlist ${
+            isSaved ? 'is-active' : ''
+          }`}
           onClick={() => toggleWishlist(product.id)}
           aria-label={
             isSaved
               ? `Remove ${product.title} from wishlist`
               : `Add ${product.title} to wishlist`
           }
-          title={isSaved ? 'Remove from wishlist' : 'Add to wishlist'}
+          aria-pressed={isSaved}
+          title={
+            isSaved
+              ? 'Remove from wishlist'
+              : 'Add to wishlist'
+          }
         >
           {isSaved ? '♥' : '♡'}
         </button>
@@ -96,7 +86,9 @@ function ProductCard({ product }: ProductCardProps) {
 
       <div className="product-card__content">
         {product.tag && (
-          <span className="product-card__tag">{product.tag}</span>
+          <span className="product-card__tag">
+            {product.tag}
+          </span>
         )}
 
         <Link
@@ -123,44 +115,7 @@ function ProductCard({ product }: ProductCardProps) {
           <span className="product-card__price">
             ${product.price.toFixed(2)}
           </span>
-
-          {isPurchasable ? (
-            <button
-              type="button"
-              className="product-card__cta"
-              disabled={!canModifyCart}
-              aria-label={`Add ${product.title} to cart`}
-              aria-busy={addAttempted && mutationLoading}
-              onClick={() => {
-                setAddAttempted(true);
-                addItem(product);
-              }}
-            >
-              {addAttempted && mutationLoading ? (
-                'Adding...'
-              ) : (
-                <>
-                  <CartIcon />
-                  <span>Add to Cart</span>
-                </>
-              )}
-            </button>
-          ) : (
-            <Link
-              to={`/product/${product.id}`}
-              state={returnState}
-              className="product-card__cta"
-            >
-              View item
-            </Link>
-          )}
         </div>
-
-        {addAttempted && mutationError && (
-          <p className="product-card__cart-error" role="alert">
-            {mutationError}
-          </p>
-        )}
       </div>
     </article>
   );
