@@ -4,7 +4,7 @@ import { BrowserRouter, Link, Navigate, Routes, Route } from "react-router-dom";
 import MainLayout from "./layouts/MainLayout";
 import DashboardLayout from "./layouts/DashboardLayout";
 import Home from "./pages/Home";
-import Shop from "./pages/Shop";
+import Shop from "./pages/DepartmentShop";
 import SellerDetail from "./pages/SellerDetail";
 import ProductDetail from "./pages/ProductDetail";
 import Favorites from "./pages/Favorites";

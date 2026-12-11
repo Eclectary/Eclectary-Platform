@@ -1,0 +1,209 @@
+/* =========================================
+   ECLECTARY SEARCH DEPARTMENT SELECTOR
+   ========================================= */
+
+.search-department-select {
+  position: relative;
+
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+
+  width: 180px;
+  min-width: 0;
+
+  margin: 0 3px 0 0;
+  padding: 0 8px 0 0;
+
+  border-right: 1px solid rgba(88, 23, 76, 0.18);
+
+  color: #58174C;
+}
+
+/* DEPARTMENT DROPDOWN */
+
+.search-department-select__input {
+  box-sizing: border-box;
+
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+
+  width: 100%;
+  min-width: 0;
+
+  padding: 9px 25px 9px 10px;
+
+  background: transparent;
+
+  border: 0;
+  border-radius: 4px;
+  outline: none;
+
+  color: #58174C;
+
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+
+  text-overflow: ellipsis;
+
+  cursor: pointer;
+}
+
+.search-department-select__input option {
+  background: #FFFCF7;
+
+  color: #58174C;
+
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+}
+
+/* DROPDOWN CHEVRON */
+
+.search-department-select__chevron {
+  position: absolute;
+
+  top: 50%;
+  right: 13px;
+
+  width: 15px;
+  height: 15px;
+
+  color: #58174C;
+
+  transform: translateY(-50%);
+
+  pointer-events: none;
+}
+
+/* HOVER AND KEYBOARD FOCUS */
+
+.search-department-select__input:hover {
+  background: rgba(88, 23, 76, 0.025);
+}
+
+.search-department-select__input:focus-visible {
+  outline: 2px solid rgba(88, 23, 76, 0.45);
+  outline-offset: -2px;
+}
+
+/* SEARCH BAR INTEGRATION */
+
+.shop-collection-nav__search:has(
+  .search-department-select
+),
+.home-discovery-search__bar:has(
+  .search-department-select
+) {
+  display: flex;
+  align-items: center;
+
+  gap: 8px;
+}
+
+.shop-collection-nav__search
+.search-department-select {
+  margin-left: 0;
+}
+
+.home-discovery-search__bar
+.search-department-select {
+  margin-left: 0;
+}
+
+/* REMOVE MAGNIFYING GLASS ICON */
+
+.shop-collection-nav__search:has(
+  .search-department-select
+) .shop-collection-nav__search-icon,
+
+.home-discovery-search__bar:has(
+  .search-department-select
+) .home-discovery-search__icon {
+  display: none;
+}
+
+/* SEARCH INPUT */
+
+.shop-collection-nav__search
+input[type='search'],
+
+.home-discovery-search__bar
+input[type='search'] {
+  flex: 1;
+
+  min-width: 0;
+}
+
+/* SEARCH BUTTON */
+
+.shop-collection-nav__search
+button[type='submit'],
+
+.home-discovery-search__bar
+button[type='submit'] {
+  flex-shrink: 0;
+}
+
+/* TABLET */
+
+@media (max-width: 1000px) {
+  .search-department-select {
+    width: 155px;
+  }
+
+  .search-department-select__input {
+    padding-left: 6px;
+
+    font-size: 13px;
+  }
+}
+
+/* MOBILE */
+
+@media (max-width: 600px) {
+  .search-department-select {
+    width: 115px;
+
+    margin-right: 0;
+    padding-right: 3px;
+  }
+
+  .search-department-select__input {
+    padding: 7px 17px 7px 4px;
+
+    font-size: 11px;
+  }
+
+  .search-department-select__chevron {
+    right: 6px;
+
+    width: 12px;
+    height: 12px;
+  }
+
+  .shop-collection-nav__search:has(
+    .search-department-select
+  ),
+  .home-discovery-search__bar:has(
+    .search-department-select
+  ) {
+    gap: 4px;
+  }
+
+  .shop-collection-nav__search:has(
+    .search-department-select
+  ) button[type='submit'],
+
+  .home-discovery-search__bar:has(
+    .search-department-select
+  ) button[type='submit'] {
+    padding-left: 12px;
+    padding-right: 12px;
+
+    font-size: 12px;
+  }
+}

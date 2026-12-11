@@ -10,7 +10,7 @@ import { getCategories } from '../services/categoryApi';
 import { getProducts } from '../services/productApi';
 import { getPublicSellers } from '../services/sellerApi';
 import type { Category, Product, Seller } from '../types';
-import Shop from './Shop';
+import Shop from './DepartmentShop';
 
 vi.mock('../services/categoryApi', () => ({ getCategories: vi.fn() }));
 vi.mock('../services/productApi', () => ({ getProducts: vi.fn() }));
